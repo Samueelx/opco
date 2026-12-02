@@ -27,6 +27,7 @@ const upload = multer({ dest: uploadDirectory });
 
 suspiciousTransactionsRouter.post(
   "/upload-csv",
+  verifyToken,
   upload.single("file"),
   createSuspiciousTransactionFromCSV
 );

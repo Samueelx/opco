@@ -27,6 +27,7 @@ const upload = multer({ dest: uploadDirectory });
 
 unSanctionsListRouter.post(
   "/upload-csv",
+  verifyToken,
   upload.single("file"),
   createUNSanctionsListFromCSV
 );

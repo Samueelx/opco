@@ -4,7 +4,10 @@ export const createCustomerAnalysis = async (req, res) => {
   const data = req.body;
 
   try {
-    const pspId = req.user?.id || req.body[0]?.pspId; // Assuming PSP ID comes from auth or the payload
+    if (req.userType !== "compliance" && req.userType !== "superAdmin")
+      return res.status(403).json({ message: "Not Authorized!" });
+
+    const pspId = req.userId || req.body[0]?.pspId; // Assuming PSP ID comes from auth or the payload
 
     const formattedData = data.map((item) => ({
       ...item,
@@ -30,6 +33,9 @@ export const createCustomerAnalysis = async (req, res) => {
 
 export const getCustomerAnalysis = async (req, res) => {
   try {
+    if (req.userType !== "compliance" && req.userType !== "superAdmin")
+      return res.status(403).json({ message: "Not Authorized!" });
+
     const analysisData = await prisma.customerAnalysis.findMany();
     res.status(200).json(analysisData);
   } catch (error) {

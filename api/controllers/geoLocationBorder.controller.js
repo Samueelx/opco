@@ -4,6 +4,9 @@ export const createGeoLocationBorder = async (req, res) => {
   const data = req.body;
 
   try {
+    if (req.userType !== "compliance" && req.userType !== "superAdmin")
+      return res.status(403).json({ message: "Not Authorized!" });
+
     const formattedData = data.map((item) => ({
       ...item,
       numberOfTransactions: item.numberOfTransactions != null
@@ -30,6 +33,9 @@ export const createGeoLocationBorder = async (req, res) => {
 
 export const getGeoLocationBorder = async (req, res) => {
   try {
+    if (req.userType !== "compliance" && req.userType !== "superAdmin")
+      return res.status(403).json({ message: "Not Authorized!" });
+
     const data = await prisma.geoLocationBorder.findMany();
     res.status(200).json(data);
   } catch (error) {

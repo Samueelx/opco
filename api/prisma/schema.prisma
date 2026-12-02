@@ -547,6 +547,7 @@ enum UserType {
   cx
   marketing
   nps
+  compliance
 }
 
 enum SectorCode {

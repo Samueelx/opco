@@ -1,4 +1,3 @@
-import jwt from "jsonwebtoken";
 import fs from "fs";
 import path from "path";
 import csv from "csv-parser";
@@ -16,14 +15,12 @@ const mapTransactionFlag = (flag) => {
 
 // Get all Suspicious Transactions
 export const getSuspiciousTransactions = async (req, res) => {
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const suspiciousTransactions =
       await prisma.suspiciousTransaction.findMany();
@@ -39,16 +36,14 @@ export const getSuspiciousTransactions = async (req, res) => {
 // Get Suspicious Transactions by Reporting Date
 export const getSuspiciousTransaction = async (req, res) => {
   const date = req.params.reportingDate;
-  const token = req.cookies?.token;
 
   const reportingDate = formatDateToIncidentDateFormat(date);
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const suspiciousTransaction = await prisma.suspiciousTransaction.findMany({
       where: { reportingDate },
@@ -74,14 +69,12 @@ export const createSuspiciousTransaction = async (req, res) => {
     numberOfTransactionsAbove15000,
     totalValueOfTransactionsAbove15000,
   } = req.body;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const newSuspiciousTransaction = await prisma.suspiciousTransaction.create({
       data: {
@@ -118,14 +111,12 @@ export const updateSuspiciousTransaction = async (req, res) => {
     numberOfTransactionsAbove15000,
     totalValueOfTransactionsAbove15000,
   } = req.body;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const updatedSuspiciousTransaction = await prisma.suspiciousTransaction.update({
       where: { rowId },
@@ -152,14 +143,12 @@ export const updateSuspiciousTransaction = async (req, res) => {
 // Delete a Suspicious Transaction
 export const deleteSuspiciousTransaction = async (req, res) => {
   const rowId = req.params.rowId;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     await prisma.suspiciousTransaction.delete({
       where: { rowId },
@@ -186,7 +175,6 @@ const deleteFile = (filePath) => {
 // Create Suspicious Transactions from CSV
 export const createSuspiciousTransactionFromCSV = async (req, res) => {
   const filePath = path.resolve(req.file.path);
-  const token = req.cookies?.token;
 
   console.log(`File path: ${filePath}`); // Debugging line to log file path
 
@@ -196,11 +184,10 @@ export const createSuspiciousTransactionFromCSV = async (req, res) => {
       return res.status(400).json({ message: "File not found!" });
     }
 
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const rows = [];
     fs.createReadStream(filePath)

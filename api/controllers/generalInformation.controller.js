@@ -1,4 +1,3 @@
-import jwt from "jsonwebtoken";
 import fs from "fs";
 import path from "path";
 import csv from "csv-parser";
@@ -9,14 +8,12 @@ import { formatDateToIncidentDateFormat } from "../utils/utils.js";
 
 // Get all General Information records
 export const getGeneralInformationRecords = async (req, res) => {
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const generalInformation = await prisma.generalInformation.findMany();
 
@@ -31,16 +28,14 @@ export const getGeneralInformationRecords = async (req, res) => {
 // Get General Information by Reporting Date
 export const getGeneralInformation = async (req, res) => {
   const date = req.params.reportingDate;
-  const token = req.cookies?.token;
 
   const reportingDate = formatDateToIncidentDateFormat(date);
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const generalInformation = await prisma.generalInformation.findMany({
       where: { reportingDate },
@@ -62,14 +57,12 @@ export const createGeneralInformation = async (req, res) => {
     totalNumberOfStaffForTheOrganization,
     totalNumberSupportingComplainceAMLTFPF,
   } = req.body;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const newGeneralInformation = await prisma.generalInformation.create({
       data: {
@@ -98,14 +91,12 @@ export const updateGeneralInformation = async (req, res) => {
     totalNumberOfStaffForTheOrganization,
     totalNumberSupportingComplainceAMLTFPF,
   } = req.body;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const updatedGeneralInformation = await prisma.generalInformation.update({
       where: { rowId },
@@ -128,14 +119,12 @@ export const updateGeneralInformation = async (req, res) => {
 // Delete General Information
 export const deleteGeneralInformation = async (req, res) => {
   const rowId = req.params.rowId;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     await prisma.generalInformation.delete({
       where: { rowId },
@@ -162,7 +151,6 @@ const deleteFile = (filePath) => {
 // Create General Information from CSV
 export const createGeneralInformationFromCSV = async (req, res) => {
   const filePath = path.resolve(req.file.path);
-  const token = req.cookies?.token;
 
   console.log(`File path: ${filePath}`);
 
@@ -172,11 +160,10 @@ export const createGeneralInformationFromCSV = async (req, res) => {
       return res.status(400).json({ message: "File not found!" });
     }
 
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const rows = [];
     fs.createReadStream(filePath)

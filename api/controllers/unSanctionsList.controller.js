@@ -1,4 +1,3 @@
-import jwt from "jsonwebtoken";
 import fs from "fs";
 import path from "path";
 import csv from "csv-parser";
@@ -9,14 +8,12 @@ import { formatDateToIncidentDateFormat, parseAmount } from "../utils/utils.js";
 
 // Get all UN Sanctions List records
 export const getUNSanctionsListRecords = async (req, res) => {
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const unSanctionsList = await prisma.uNSanctionsList.findMany();
 
@@ -31,16 +28,14 @@ export const getUNSanctionsListRecords = async (req, res) => {
 // Get UN Sanctions List by Reporting Date
 export const getUNSanctionsList = async (req, res) => {
   const date = req.params.reportingDate;
-  const token = req.cookies?.token;
 
   const reportingDate = formatDateToIncidentDateFormat(date);
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const unSanctionsList = await prisma.uNSanctionsList.findMany({
       where: { reportingDate },
@@ -69,14 +64,12 @@ export const createUNSanctionsList = async (req, res) => {
     countriesInvolvedInTransaction,
     amount,
   } = req.body;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const newUNSanctionsList = await prisma.uNSanctionsList.create({
       data: {
@@ -119,14 +112,12 @@ export const updateUNSanctionsList = async (req, res) => {
     countriesInvolvedInTransaction,
     amount,
   } = req.body;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const updatedUNSanctionsList = await prisma.uNSanctionsList.update({
       where: { rowId },
@@ -156,14 +147,12 @@ export const updateUNSanctionsList = async (req, res) => {
 // Delete UN Sanctions List entry
 export const deleteUNSanctionsList = async (req, res) => {
   const rowId = req.params.rowId;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     await prisma.uNSanctionsList.delete({
       where: { rowId },
@@ -190,7 +179,6 @@ const deleteFile = (filePath) => {
 // Create UN Sanctions List entries from CSV
 export const createUNSanctionsListFromCSV = async (req, res) => {
   const filePath = path.resolve(req.file.path);
-  const token = req.cookies?.token;
 
   console.log(`File path: ${filePath}`);
 
@@ -200,11 +188,10 @@ export const createUNSanctionsListFromCSV = async (req, res) => {
       return res.status(400).json({ message: "File not found!" });
     }
 
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const rows = [];
     fs.createReadStream(filePath)

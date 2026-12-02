@@ -3,44 +3,60 @@ import jwt from "jsonwebtoken";
 
 import prisma from "../lib/prisma.js";
 
+const ALLOWED_SIGNUP_USER_TYPES = new Set([
+  "am",
+  "compliance",
+  "cx",
+  "cyber",
+  "imt",
+  "legal",
+  "marketing",
+  "security",
+  "trust",
+  "nps",
+]);
+
 export const signup = async (req, res) => {
   const { email, password, username, userType } = req.body;
-  
-  console.log('📥 Received signup data:', { email, username, userType }); // Don't log password
-  
+
+  if (!email || !password || !username || !userType) {
+    return res
+      .status(400)
+      .json({ message: "Email, username, password, and userType are required!" });
+  }
+
+  if (userType === "superAdmin") {
+    return res
+      .status(403)
+      .json({ message: "Cannot self-register as superAdmin!" });
+  }
+
+  if (!ALLOWED_SIGNUP_USER_TYPES.has(userType)) {
+    return res.status(400).json({ message: "Invalid userType!" });
+  }
+
   try {
     // hash password
     const hashedPassword = await bcrypt.hash(password, 12);
-    
-    console.log('🔐 Password hashed successfully');
-    console.log('💾 Attempting to create user...');
-    
+
     const newUser = await prisma.user.create({
       data: {
         email,
         username,
         userType,
         password: hashedPassword,
+        verified: false,
       },
     });
-    
-    console.log('✅ User created:', newUser.id);
-    
+
     const { password: userPassword, ...userInfo } = newUser;
     res
       .status(201)
       .json({ message: "User created successfully!", userData: userInfo });
   } catch (error) {
-    console.error('❌ Full error:', error);
-    console.error('❌ Error code:', error.code);
-    console.error('❌ Error meta:', error.meta);
-    res.status(500).json({ 
-      message: "Failed to create user!", 
-      error: {
-        code: error.code,
-        message: error.message,
-        meta: error.meta
-      }
+    console.error("Failed to create user:", error);
+    res.status(500).json({
+      message: "Failed to create user!",
     });
   }
 };

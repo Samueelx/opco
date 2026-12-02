@@ -27,6 +27,7 @@ const upload = multer({ dest: uploadDirectory });
 
 generalInformationRouter.post(
   "/upload-csv",
+  verifyToken,
   upload.single("file"),
   createGeneralInformationFromCSV
 );

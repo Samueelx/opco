@@ -93,6 +93,7 @@ const Signup = () => {
             required
           >
             <option value="am">Airtel Money</option>
+            <option value="compliance">Compliance</option>
             <option value="cx">Customer Experience</option>
             <option value="cyber">Cybersecurity</option>
             <option value="imt">International Money Remmitance</option>

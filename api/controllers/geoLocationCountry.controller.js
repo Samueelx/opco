@@ -4,6 +4,9 @@ export const createGeoLocationCountry = async (req, res) => {
   const data = req.body;
 
   try {
+    if (req.userType !== "compliance" && req.userType !== "superAdmin")
+      return res.status(403).json({ message: "Not Authorized!" });
+
     const formattedData = data.map((item) => ({
       ...item,
       numberOfInflows: parseInt(item.numberOfInflows, 10),
@@ -28,6 +31,9 @@ export const createGeoLocationCountry = async (req, res) => {
 
 export const getGeoLocationCountry = async (req, res) => {
   try {
+    if (req.userType !== "compliance" && req.userType !== "superAdmin")
+      return res.status(403).json({ message: "Not Authorized!" });
+
     const data = await prisma.geoLocationCountry.findMany();
     res.status(200).json(data);
   } catch (error) {

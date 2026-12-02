@@ -61,13 +61,14 @@ export const login = async (req, res) => {
       return res.status(401).json({ message: "Invalid Email/Password!" });
     }
 
-    const tokenAge = 1000 * 60 * 60 * 24; // 1 day
+    const tokenAgeSeconds = 60 * 60 * 24; // 1 day in seconds
+    const cookieMaxAgeMs = tokenAgeSeconds * 1000; // 1 day in milliseconds
 
     const token = jwt.sign(
       { id: user.id, userType: user.userType, verified: user.verified },
       process.env.JWT_SECRET_KEY,
       {
-        expiresIn: tokenAge
+        expiresIn: tokenAgeSeconds,
       }
     );
 
@@ -77,8 +78,8 @@ export const login = async (req, res) => {
       .cookie("token", token, {
         httpOnly: true,
         secure: false,
-        maxAge: tokenAge,
-        sameSite:"lax"
+        maxAge: cookieMaxAgeMs,
+        sameSite: "lax",
       })
       .status(200)
       .json({ message: "Logged in successfully!", userData: userInfo });

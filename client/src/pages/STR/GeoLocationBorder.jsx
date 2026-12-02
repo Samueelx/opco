@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { AddGeoLocationBorderModal } from "../../components";
+import {
+    AddGeoLocationBorderModal,
+    DeleteModal,
+    EditGeoLocationBorderModal,
+} from "../../components";
 import apiRequest from "../../lib/apiRequest";
 import { Dialog, Transition } from "@headlessui/react";
 import { Fragment } from "react";
@@ -196,6 +200,7 @@ function GeoLocationBorderHeader() {
     const cols = [
         "Reporting Date", "Border Point", "Agent Type",
         "Transaction Type", "No. of Transactions", "Value (KES)",
+        "Edit", "Delete",
     ];
     return (
         <thead className="bg-gray-50">
@@ -217,7 +222,21 @@ const GeoLocationBorder = () => {
     const [error, setError] = useState("");
     const [isAddOpen, setIsAddOpen] = useState(false);
     const [isCsvOpen, setIsCsvOpen] = useState(false);
+    const [isEditOpen, setIsEditOpen] = useState(false);
+    const [selectedRecord, setSelectedRecord] = useState(null);
+    const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+    const [deleteRowId, setDeleteRowId] = useState(null);
     const [reportingDate, setReportingDate] = useState("");
+
+    const openEditModal = (record) => {
+        setSelectedRecord(record);
+        setIsEditOpen(true);
+    };
+
+    const openDeleteModal = (rowId) => {
+        setDeleteRowId(rowId);
+        setIsDeleteOpen(true);
+    };
 
     const fetchData = useCallback(async () => {
         setLoading(true);
@@ -289,6 +308,24 @@ const GeoLocationBorder = () => {
                                         <td className="px-6 py-4 text-sm text-gray-500">
                                             {(item.valueOfTransactions ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                         </td>
+                                        <td className="px-6 py-4 text-sm">
+                                            <button
+                                                type="button"
+                                                className="bg-gray-400 border-none px-2.5 py-1 rounded text-white hover:bg-gray-500"
+                                                onClick={() => openEditModal(item)}
+                                            >
+                                                Edit
+                                            </button>
+                                        </td>
+                                        <td className="px-6 py-4 text-sm">
+                                            <button
+                                                type="button"
+                                                className="bg-red-400 border-none px-2.5 py-1 rounded text-white hover:bg-red-500"
+                                                onClick={() => openDeleteModal(item.rowId)}
+                                            >
+                                                Delete
+                                            </button>
+                                        </td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -329,6 +366,18 @@ const GeoLocationBorder = () => {
             <UploadGeoLocationBorderModal
                 isOpen={isCsvOpen}
                 setIsOpen={setIsCsvOpen}
+                onRecordAdded={fetchData}
+            />
+            <EditGeoLocationBorderModal
+                isOpen={isEditOpen}
+                setIsOpen={setIsEditOpen}
+                record={selectedRecord}
+                onRecordAdded={fetchData}
+            />
+            <DeleteModal
+                isDeleteModalOpen={isDeleteOpen}
+                setIsDeleteModalOpen={setIsDeleteOpen}
+                endPoint={deleteRowId ? `/geo-location-border/${deleteRowId}` : ""}
                 onRecordAdded={fetchData}
             />
         </div>

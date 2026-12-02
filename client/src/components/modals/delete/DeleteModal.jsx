@@ -17,13 +17,16 @@ export default function DeleteModal({
   }
 
   async function handleDelete() {
+    if (!endPoint) return;
+    setErr("");
+    setLoading(true);
     try {
       await apiRequest.delete(endPoint);
       setLoading(false);
       onRecordAdded();
       closeModal();
     } catch (error) {
-      setErr(error.response.data.message);
+      setErr(error.response?.data?.message || "Failed to delete record.");
       setLoading(false);
     }
   }

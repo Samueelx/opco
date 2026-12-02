@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { AddCustomerAnalysisModal } from "../../components";
+import {
+    AddCustomerAnalysisModal,
+    DeleteModal,
+    EditCustomerAnalysisModal,
+} from "../../components";
 import apiRequest from "../../lib/apiRequest";
 import { Dialog, Transition } from "@headlessui/react";
 import { Fragment } from "react";
@@ -140,6 +144,7 @@ function CustomerAnalysisHeader() {
     const cols = [
         "Reporting Date", "Customer Type", "Customer Category",
         "Transaction Type", "No. of Customers", "No. of Transactions", "Value (KES)",
+        "Edit", "Delete",
     ];
     return (
         <thead className="bg-gray-50">
@@ -161,7 +166,21 @@ const CustomerAnalysis = () => {
     const [error, setError] = useState("");
     const [isAddOpen, setIsAddOpen] = useState(false);
     const [isCsvOpen, setIsCsvOpen] = useState(false);
+    const [isEditOpen, setIsEditOpen] = useState(false);
+    const [selectedRecord, setSelectedRecord] = useState(null);
+    const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+    const [deleteRowId, setDeleteRowId] = useState(null);
     const [reportingDate, setReportingDate] = useState("");
+
+    const openEditModal = (record) => {
+        setSelectedRecord(record);
+        setIsEditOpen(true);
+    };
+
+    const openDeleteModal = (rowId) => {
+        setDeleteRowId(rowId);
+        setIsDeleteOpen(true);
+    };
 
     const fetchData = useCallback(async () => {
         setLoading(true);
@@ -234,6 +253,24 @@ const CustomerAnalysis = () => {
                                         <td className="px-6 py-4 text-sm text-gray-500">
                                             {(item.valueOfTransactions ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                         </td>
+                                        <td className="px-6 py-4 text-sm">
+                                            <button
+                                                type="button"
+                                                className="bg-gray-400 border-none px-2.5 py-1 rounded text-white hover:bg-gray-500"
+                                                onClick={() => openEditModal(item)}
+                                            >
+                                                Edit
+                                            </button>
+                                        </td>
+                                        <td className="px-6 py-4 text-sm">
+                                            <button
+                                                type="button"
+                                                className="bg-red-400 border-none px-2.5 py-1 rounded text-white hover:bg-red-500"
+                                                onClick={() => openDeleteModal(item.rowId)}
+                                            >
+                                                Delete
+                                            </button>
+                                        </td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -274,6 +311,18 @@ const CustomerAnalysis = () => {
             <UploadCustomerAnalysisModal
                 isOpen={isCsvOpen}
                 setIsOpen={setIsCsvOpen}
+                onRecordAdded={fetchData}
+            />
+            <EditCustomerAnalysisModal
+                isOpen={isEditOpen}
+                setIsOpen={setIsEditOpen}
+                record={selectedRecord}
+                onRecordAdded={fetchData}
+            />
+            <DeleteModal
+                isDeleteModalOpen={isDeleteOpen}
+                setIsDeleteModalOpen={setIsDeleteOpen}
+                endPoint={deleteRowId ? `/customer-analysis/${deleteRowId}` : ""}
                 onRecordAdded={fetchData}
             />
         </div>

@@ -72,3 +72,69 @@ export const getGeoLocationBorderByDate = async (req, res) => {
     res.status(500).json({ message: "Failed to fetch Geographical Location Border data" });
   }
 };
+
+export const updateGeoLocationBorder = async (req, res) => {
+  const { rowId } = req.params;
+  const {
+    pspId,
+    reportingDate,
+    borderPoint,
+    agentType,
+    transactionType,
+    numberOfTransactions,
+    valueOfTransactions,
+  } = req.body;
+
+  try {
+    if (req.userType !== "compliance" && req.userType !== "superAdmin")
+      return res.status(403).json({ message: "Not Authorized!" });
+
+    const updated = await prisma.geoLocationBorder.update({
+      where: { rowId },
+      data: {
+        pspId,
+        reportingDate: normalizeReportingDateISO(reportingDate),
+        borderPoint,
+        agentType,
+        transactionType,
+        numberOfTransactions:
+          numberOfTransactions !== "" && numberOfTransactions != null
+            ? parseInt(numberOfTransactions, 10)
+            : null,
+        valueOfTransactions:
+          valueOfTransactions !== "" && valueOfTransactions != null
+            ? parseFloat(valueOfTransactions)
+            : null,
+      },
+    });
+
+    res.status(200).json(updated);
+  } catch (error) {
+    console.error("Error updating Geographical Location Border data:", error);
+    res
+      .status(500)
+      .json({ message: "Failed to update Geographical Location Border record!" });
+  }
+};
+
+export const deleteGeoLocationBorder = async (req, res) => {
+  const { rowId } = req.params;
+
+  try {
+    if (req.userType !== "compliance" && req.userType !== "superAdmin")
+      return res.status(403).json({ message: "Not Authorized!" });
+
+    await prisma.geoLocationBorder.delete({
+      where: { rowId },
+    });
+
+    res
+      .status(200)
+      .json({ message: "Geographical Location Border record deleted successfully!" });
+  } catch (error) {
+    console.error("Error deleting Geographical Location Border data:", error);
+    res
+      .status(500)
+      .json({ message: "Failed to delete Geographical Location Border record!" });
+  }
+};

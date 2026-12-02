@@ -70,3 +70,63 @@ export const getGeoLocationCountryByDate = async (req, res) => {
     res.status(500).json({ message: "Failed to fetch Geographical Location Country data" });
   }
 };
+
+export const updateGeoLocationCountry = async (req, res) => {
+  const { rowId } = req.params;
+  const {
+    pspId,
+    reportingDate,
+    countryOfInterest,
+    numberOfInflows,
+    valueOfInflows,
+    numberOfOutflows,
+    valueOfOutflows,
+  } = req.body;
+
+  try {
+    if (req.userType !== "compliance" && req.userType !== "superAdmin")
+      return res.status(403).json({ message: "Not Authorized!" });
+
+    const updated = await prisma.geoLocationCountry.update({
+      where: { rowId },
+      data: {
+        pspId,
+        reportingDate: normalizeReportingDateISO(reportingDate),
+        countryOfInterest,
+        numberOfInflows: parseInt(numberOfInflows, 10),
+        valueOfInflows: parseFloat(valueOfInflows),
+        numberOfOutflows: parseInt(numberOfOutflows, 10),
+        valueOfOutflows: parseFloat(valueOfOutflows),
+      },
+    });
+
+    res.status(200).json(updated);
+  } catch (error) {
+    console.error("Error updating Geographical Location Country data:", error);
+    res
+      .status(500)
+      .json({ message: "Failed to update Geographical Location Country record!" });
+  }
+};
+
+export const deleteGeoLocationCountry = async (req, res) => {
+  const { rowId } = req.params;
+
+  try {
+    if (req.userType !== "compliance" && req.userType !== "superAdmin")
+      return res.status(403).json({ message: "Not Authorized!" });
+
+    await prisma.geoLocationCountry.delete({
+      where: { rowId },
+    });
+
+    res
+      .status(200)
+      .json({ message: "Geographical Location Country record deleted successfully!" });
+  } catch (error) {
+    console.error("Error deleting Geographical Location Country data:", error);
+    res
+      .status(500)
+      .json({ message: "Failed to delete Geographical Location Country record!" });
+  }
+};

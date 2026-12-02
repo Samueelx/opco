@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { AddGeoLocationCountryModal } from "../../components";
+import {
+    AddGeoLocationCountryModal,
+    DeleteModal,
+    EditGeoLocationCountryModal,
+} from "../../components";
 import apiRequest from "../../lib/apiRequest";
 import { Dialog, Transition } from "@headlessui/react";
 import { Fragment } from "react";
@@ -143,6 +147,7 @@ function GeoLocationCountryHeader() {
         "Reporting Date", "Country of Interest",
         "No. of Inflows/Transfers", "Value of Inflows/Transfers (KES)",
         "No. of Outflows/Transfers", "Value of Outflows/Transfers (KES)",
+        "Edit", "Delete",
     ];
     return (
         <thead className="bg-gray-50">
@@ -164,7 +169,21 @@ const GeoLocationCountry = () => {
     const [error, setError] = useState("");
     const [isAddOpen, setIsAddOpen] = useState(false);
     const [isCsvOpen, setIsCsvOpen] = useState(false);
+    const [isEditOpen, setIsEditOpen] = useState(false);
+    const [selectedRecord, setSelectedRecord] = useState(null);
+    const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+    const [deleteRowId, setDeleteRowId] = useState(null);
     const [reportingDate, setReportingDate] = useState("");
+
+    const openEditModal = (record) => {
+        setSelectedRecord(record);
+        setIsEditOpen(true);
+    };
+
+    const openDeleteModal = (rowId) => {
+        setDeleteRowId(rowId);
+        setIsDeleteOpen(true);
+    };
 
     const fetchData = useCallback(async () => {
         setLoading(true);
@@ -232,6 +251,24 @@ const GeoLocationCountry = () => {
                                         <td className="px-6 py-4 text-sm text-gray-500">{fmt(item.valueOfInflows)}</td>
                                         <td className="px-6 py-4 text-sm text-gray-500">{(item.numberOfOutflows ?? 0).toLocaleString()}</td>
                                         <td className="px-6 py-4 text-sm text-gray-500">{fmt(item.valueOfOutflows)}</td>
+                                        <td className="px-6 py-4 text-sm">
+                                            <button
+                                                type="button"
+                                                className="bg-gray-400 border-none px-2.5 py-1 rounded text-white hover:bg-gray-500"
+                                                onClick={() => openEditModal(item)}
+                                            >
+                                                Edit
+                                            </button>
+                                        </td>
+                                        <td className="px-6 py-4 text-sm">
+                                            <button
+                                                type="button"
+                                                className="bg-red-400 border-none px-2.5 py-1 rounded text-white hover:bg-red-500"
+                                                onClick={() => openDeleteModal(item.rowId)}
+                                            >
+                                                Delete
+                                            </button>
+                                        </td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -272,6 +309,18 @@ const GeoLocationCountry = () => {
             <UploadGeoLocationCountryModal
                 isOpen={isCsvOpen}
                 setIsOpen={setIsCsvOpen}
+                onRecordAdded={fetchData}
+            />
+            <EditGeoLocationCountryModal
+                isOpen={isEditOpen}
+                setIsOpen={setIsEditOpen}
+                record={selectedRecord}
+                onRecordAdded={fetchData}
+            />
+            <DeleteModal
+                isDeleteModalOpen={isDeleteOpen}
+                setIsDeleteModalOpen={setIsDeleteOpen}
+                endPoint={deleteRowId ? `/geo-location-country/${deleteRowId}` : ""}
                 onRecordAdded={fetchData}
             />
         </div>

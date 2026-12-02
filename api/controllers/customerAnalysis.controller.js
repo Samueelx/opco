@@ -72,3 +72,59 @@ export const getCustomerAnalysisByDate = async (req, res) => {
     res.status(500).json({ message: "Failed to fetch Customer Analysis data" });
   }
 };
+
+export const updateCustomerAnalysis = async (req, res) => {
+  const { rowId } = req.params;
+  const {
+    pspId,
+    reportingDate,
+    customerType,
+    customerCategory,
+    transactionType,
+    numberOfCustomers,
+    numberOfTransactions,
+    valueOfTransactions,
+  } = req.body;
+
+  try {
+    if (req.userType !== "compliance" && req.userType !== "superAdmin")
+      return res.status(403).json({ message: "Not Authorized!" });
+
+    const updated = await prisma.customerAnalysis.update({
+      where: { rowId },
+      data: {
+        pspId,
+        reportingDate: normalizeReportingDateISO(reportingDate),
+        customerType,
+        customerCategory,
+        transactionType,
+        numberOfCustomers: parseInt(numberOfCustomers, 10),
+        numberOfTransactions: parseInt(numberOfTransactions, 10),
+        valueOfTransactions: parseFloat(valueOfTransactions),
+      },
+    });
+
+    res.status(200).json(updated);
+  } catch (error) {
+    console.error("Error updating Customer Analysis data:", error);
+    res.status(500).json({ message: "Failed to update Customer Analysis record!" });
+  }
+};
+
+export const deleteCustomerAnalysis = async (req, res) => {
+  const { rowId } = req.params;
+
+  try {
+    if (req.userType !== "compliance" && req.userType !== "superAdmin")
+      return res.status(403).json({ message: "Not Authorized!" });
+
+    await prisma.customerAnalysis.delete({
+      where: { rowId },
+    });
+
+    res.status(200).json({ message: "Customer Analysis record deleted successfully!" });
+  } catch (error) {
+    console.error("Error deleting Customer Analysis data:", error);
+    res.status(500).json({ message: "Failed to delete Customer Analysis record!" });
+  }
+};

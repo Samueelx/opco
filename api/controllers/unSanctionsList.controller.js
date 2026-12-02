@@ -3,19 +3,26 @@ import path from "path";
 import csv from "csv-parser";
 
 import prisma from "../lib/prisma.js";
-import { formatDate } from "../lib/utils.js";
-import { formatDateToIncidentDateFormat, parseAmount } from "../utils/utils.js";
+import {
+  getReportingDateVariants,
+  normalizeReportingDateISO,
+  parseAmount,
+} from "../utils/utils.js";
 
-// Get all UN Sanctions List records
+// Get all UN Sanctions List records (optionally filtered by ?reportingDate=YYYY-MM-DD)
 export const getUNSanctionsListRecords = async (req, res) => {
-
   try {
     const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
       return res.status(403).json({ message: "Not Authorized!" });
 
-    const unSanctionsList = await prisma.uNSanctionsList.findMany();
+    const { reportingDate } = req.query;
+    const where = reportingDate
+      ? { reportingDate: { in: getReportingDateVariants(reportingDate) } }
+      : {};
+
+    const unSanctionsList = await prisma.uNSanctionsList.findMany({ where });
 
     res.status(200).json(unSanctionsList);
   } catch (error) {
@@ -29,8 +36,6 @@ export const getUNSanctionsListRecords = async (req, res) => {
 export const getUNSanctionsList = async (req, res) => {
   const date = req.params.reportingDate;
 
-  const reportingDate = formatDateToIncidentDateFormat(date);
-
   try {
     const userTokenUserType = req.userType;
 
@@ -38,7 +43,9 @@ export const getUNSanctionsList = async (req, res) => {
       return res.status(403).json({ message: "Not Authorized!" });
 
     const unSanctionsList = await prisma.uNSanctionsList.findMany({
-      where: { reportingDate },
+      where: {
+        reportingDate: { in: getReportingDateVariants(date) },
+      },
     });
 
     res.status(200).json(unSanctionsList);
@@ -74,7 +81,7 @@ export const createUNSanctionsList = async (req, res) => {
     const newUNSanctionsList = await prisma.uNSanctionsList.create({
       data: {
         pspId,
-        reportingDate: formatDate(reportingDate),
+        reportingDate: normalizeReportingDateISO(reportingDate),
         typeOfTransaction,
         typeOfAccountInvolved,
         nameOfPersonListedInUNSCList,
@@ -123,7 +130,7 @@ export const updateUNSanctionsList = async (req, res) => {
       where: { rowId },
       data: {
         pspId,
-        reportingDate: formatDate(reportingDate),
+        reportingDate: normalizeReportingDateISO(reportingDate),
         typeOfTransaction,
         typeOfAccountInvolved,
         nameOfPersonListedInUNSCList,
@@ -206,8 +213,8 @@ export const createUNSanctionsListFromCSV = async (req, res) => {
           try {
             await prisma.uNSanctionsList.create({
               data: {
-                pspId: newSplit[0],
-                reportingDate: newSplit[1],
+                pspId: newSplit[0]?.trim(),
+                reportingDate: normalizeReportingDateISO(newSplit[1]),
                 typeOfTransaction: newSplit[2],
                 typeOfAccountInvolved: newSplit[3],
                 nameOfPersonListedInUNSCList: newSplit[4],

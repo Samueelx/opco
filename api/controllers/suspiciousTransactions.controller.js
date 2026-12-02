@@ -3,8 +3,11 @@ import path from "path";
 import csv from "csv-parser";
 
 import prisma from "../lib/prisma.js";
-import { formatDate } from "../lib/utils.js";
-import { formatDateToIncidentDateFormat, parseAmount } from "../utils/utils.js";
+import {
+  getReportingDateVariants,
+  normalizeReportingDateISO,
+  parseAmount,
+} from "../utils/utils.js";
 
 
 const mapTransactionFlag = (flag) => {
@@ -13,17 +16,21 @@ const mapTransactionFlag = (flag) => {
   return flag; // Return as-is if it's already a code
 };
 
-// Get all Suspicious Transactions
+// Get all Suspicious Transactions (optionally filtered by ?reportingDate=YYYY-MM-DD)
 export const getSuspiciousTransactions = async (req, res) => {
-
   try {
     const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
       return res.status(403).json({ message: "Not Authorized!" });
 
+    const { reportingDate } = req.query;
+    const where = reportingDate
+      ? { reportingDate: { in: getReportingDateVariants(reportingDate) } }
+      : {};
+
     const suspiciousTransactions =
-      await prisma.suspiciousTransaction.findMany();
+      await prisma.suspiciousTransaction.findMany({ where });
 
     res.status(200).json(suspiciousTransactions);
   } catch (error) {
@@ -37,8 +44,6 @@ export const getSuspiciousTransactions = async (req, res) => {
 export const getSuspiciousTransaction = async (req, res) => {
   const date = req.params.reportingDate;
 
-  const reportingDate = formatDateToIncidentDateFormat(date);
-
   try {
     const userTokenUserType = req.userType;
 
@@ -46,7 +51,9 @@ export const getSuspiciousTransaction = async (req, res) => {
       return res.status(403).json({ message: "Not Authorized!" });
 
     const suspiciousTransaction = await prisma.suspiciousTransaction.findMany({
-      where: { reportingDate },
+      where: {
+        reportingDate: { in: getReportingDateVariants(date) },
+      },
     });
 
     res.status(200).json(suspiciousTransaction);
@@ -79,7 +86,7 @@ export const createSuspiciousTransaction = async (req, res) => {
     const newSuspiciousTransaction = await prisma.suspiciousTransaction.create({
       data: {
         pspId,
-        reportingDate: formatDate(reportingDate),
+        reportingDate: normalizeReportingDateISO(reportingDate),
         transactionFlag: mapTransactionFlag(transactionFlag),
         numberOfMLRelatedSTRsReported: parseInt(numberOfMLRelatedSTRsReported),
         numberOfTFRelatedSTRsReported: parseInt(numberOfTFRelatedSTRsReported),
@@ -122,7 +129,7 @@ export const updateSuspiciousTransaction = async (req, res) => {
       where: { rowId },
       data: {
         pspId,
-        reportingDate: formatDate(reportingDate),
+        reportingDate: normalizeReportingDateISO(reportingDate),
         transactionFlag: mapTransactionFlag(transactionFlag),
         numberOfMLRelatedSTRsReported: parseInt(numberOfMLRelatedSTRsReported),
         numberOfTFRelatedSTRsReported: parseInt(numberOfTFRelatedSTRsReported),
@@ -202,8 +209,8 @@ export const createSuspiciousTransactionFromCSV = async (req, res) => {
           try {
             await prisma.suspiciousTransaction.create({
               data: {
-                pspId: newSplit[0],
-                reportingDate: newSplit[1],
+                pspId: newSplit[0]?.trim(),
+                reportingDate: normalizeReportingDateISO(newSplit[1]),
                 transactionFlag: mapTransactionFlag(newSplit[2]),
                 numberOfMLRelatedSTRsReported: parseInt(newSplit[3]),
                 numberOfTFRelatedSTRsReported: parseInt(newSplit[4]),

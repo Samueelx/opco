@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AddCustomerAnalysisModal } from "../../components";
 import apiRequest from "../../lib/apiRequest";
 import { Dialog, Transition } from "@headlessui/react";
@@ -157,24 +157,30 @@ function CustomerAnalysisHeader() {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 const CustomerAnalysis = () => {
     const [data, setData] = useState([]);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
     const [isAddOpen, setIsAddOpen] = useState(false);
     const [isCsvOpen, setIsCsvOpen] = useState(false);
     const [reportingDate, setReportingDate] = useState("");
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
+        setLoading(true);
+        setError("");
         try {
-            const res = await apiRequest.get("/customer-analysis");
-            setData(res.data);
+            const endpoint = reportingDate
+                ? `/customer-analysis/${reportingDate}`
+                : "/customer-analysis";
+            const res = await apiRequest.get(endpoint);
+            setData(Array.isArray(res.data) ? res.data : []);
         } catch (err) {
             console.error("Error fetching customer analysis data:", err);
+            setError(err.response?.data?.message || "Failed to fetch Customer Analysis data.");
+        } finally {
+            setLoading(false);
         }
-    };
+    }, [reportingDate]);
 
-    useEffect(() => { fetchData(); }, []);
-
-    const filtered = reportingDate
-        ? data.filter((r) => r.reportingDate === reportingDate)
-        : data;
+    useEffect(() => { fetchData(); }, [fetchData]);
 
     return (
         <div className="max-w-[1440px] w-full mx-auto py-10 overflow-hidden">
@@ -193,6 +199,7 @@ const CustomerAnalysis = () => {
                         />
                         {reportingDate && (
                             <button
+                                type="button"
                                 onClick={() => setReportingDate("")}
                                 className="text-xs text-gray-500 underline"
                             >
@@ -204,11 +211,19 @@ const CustomerAnalysis = () => {
 
                 {/* Table */}
                 <div className="overflow-x-auto">
-                    {filtered.length > 0 ? (
+                    {loading ? (
+                        <div className="flex-center p-4">
+                            <p className="text-base italic text-gray-500">Loading...</p>
+                        </div>
+                    ) : error ? (
+                        <div className="flex-center p-4">
+                            <p className="text-base font-semibold italic text-red-500">{error}</p>
+                        </div>
+                    ) : data.length > 0 ? (
                         <table className="border-collapse w-full mb-10">
                             <CustomerAnalysisHeader />
                             <tbody>
-                                {filtered.map((item) => (
+                                {data.map((item) => (
                                     <tr key={item.rowId} className="border-b hover:bg-gray-50">
                                         <td className="px-6 py-4 text-sm text-gray-900">{item.reportingDate}</td>
                                         <td className="px-6 py-4 text-sm text-gray-500">{getDesc(item.customerType)}</td>

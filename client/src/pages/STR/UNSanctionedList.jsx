@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   AddUNSanctionsListModal,
   UNSanctionsListHeader,
@@ -10,6 +10,8 @@ import apiRequest from "../../lib/apiRequest";
 const UNSanctionedList = () => {
   const [unSanctionsList, setUNSanctionsList] = useState([]);
   const [reportingDate, setReportingDate] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   let [isOpen, setIsOpen] = useState(false);
   const [csvOpen, setCsvOpen] = useState(false);
 
@@ -17,46 +19,67 @@ const UNSanctionedList = () => {
     type === "add" ? setIsOpen(true) : setCsvOpen(true);
   }
 
-  useEffect(() => {
-    if (reportingDate) {
-      fetchUNSanctionsListData();
+  const fetchUNSanctionsListData = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const endpoint = reportingDate
+        ? `/un-sanctions-list/${reportingDate}`
+        : "/un-sanctions-list";
+      const response = await apiRequest.get(endpoint);
+      setUNSanctionsList(Array.isArray(response.data) ? response.data : []);
+    } catch (err) {
+      console.error(err);
+      setError(
+        err.response?.data?.message || "Failed to fetch UN Sanctions List."
+      );
+    } finally {
+      setLoading(false);
     }
   }, [reportingDate]);
 
-  const fetchUNSanctionsListData = async () => {
-    try {
-      const response = await apiRequest.get(
-        `/un-sanctions-list/${reportingDate}`
-      );
-      setUNSanctionsList(response.data);
-    } catch (error) {
-      console.error(error);
-    }
-  };
+  useEffect(() => {
+    fetchUNSanctionsListData();
+  }, [fetchUNSanctionsListData]);
 
   return (
     <div className="max-w-[1440px] w-full mx-auto py-10 overflow-hidden">
       <div className="flex justify-center flex-col gap-5 w-full">
         <h2 className="text-3xl text-center">UN Sanctioned List</h2>
         <div className="p-4 flex items-center justify-center gap-4 flex-wrap">
-          <div className="flex gap-2">
+          <div className="flex gap-2 items-center">
             <h5 className="font-semibold">Select a Reporting Date: </h5>
             <input
               type="date"
               name="reportingDate"
               id="reportingDate"
-              className="border border-red-500 rounded"
+              className="border border-red-500 rounded px-2 py-1"
               value={reportingDate}
               onChange={(e) => {
                 setReportingDate(e.target.value);
               }}
             />
+            {reportingDate && (
+              <button
+                type="button"
+                onClick={() => setReportingDate("")}
+                className="text-xs text-gray-500 underline"
+              >
+                Clear
+              </button>
+            )}
           </div>
         </div>
         <div className="overflow-x-auto">
-          {unSanctionsList &&
-          Array.isArray(unSanctionsList) &&
-          unSanctionsList.length > 0 ? (
+          {loading ? (
+            <div className="flex-center p-4">
+              <p className="text-base italic text-gray-500">Loading...</p>
+            </div>
+          ) : error ? (
+            <div className="flex-center p-4">
+              <p className="text-base font-semibold italic text-red-500">{error}</p>
+            </div>
+          ) : unSanctionsList.length > 0 ? (
             <table className="border-collapse w-full mb-10">
               <UNSanctionsListHeader />
               <tbody>
@@ -72,10 +95,16 @@ const UNSanctionedList = () => {
           ) : (
             <div className="flex-center p-4">
               <p className="text-lg font-semibold italic text-red-500">
-                No data found for:{" "}
-                <span className="text-red-600 font-extrabold ml-2">
-                  {reportingDate}
-                </span>
+                {reportingDate ? (
+                  <>
+                    No data found for:{" "}
+                    <span className="text-red-600 font-extrabold ml-2">
+                      {reportingDate}
+                    </span>
+                  </>
+                ) : (
+                  "No records found."
+                )}
               </p>
             </div>
           )}

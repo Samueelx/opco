@@ -3,19 +3,25 @@ import path from "path";
 import csv from "csv-parser";
 
 import prisma from "../lib/prisma.js";
-import { formatDate } from "../lib/utils.js";
-import { formatDateToIncidentDateFormat } from "../utils/utils.js";
+import {
+  getReportingDateVariants,
+  normalizeReportingDateISO,
+} from "../utils/utils.js";
 
-// Get all General Information records
+// Get all General Information records (optionally filtered by ?reportingDate=YYYY-MM-DD)
 export const getGeneralInformationRecords = async (req, res) => {
-
   try {
     const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
       return res.status(403).json({ message: "Not Authorized!" });
 
-    const generalInformation = await prisma.generalInformation.findMany();
+    const { reportingDate } = req.query;
+    const where = reportingDate
+      ? { reportingDate: { in: getReportingDateVariants(reportingDate) } }
+      : {};
+
+    const generalInformation = await prisma.generalInformation.findMany({ where });
 
     res.status(200).json(generalInformation);
   } catch (error) {
@@ -29,8 +35,6 @@ export const getGeneralInformationRecords = async (req, res) => {
 export const getGeneralInformation = async (req, res) => {
   const date = req.params.reportingDate;
 
-  const reportingDate = formatDateToIncidentDateFormat(date);
-
   try {
     const userTokenUserType = req.userType;
 
@@ -38,7 +42,9 @@ export const getGeneralInformation = async (req, res) => {
       return res.status(403).json({ message: "Not Authorized!" });
 
     const generalInformation = await prisma.generalInformation.findMany({
-      where: { reportingDate },
+      where: {
+        reportingDate: { in: getReportingDateVariants(date) },
+      },
     });
 
     res.status(200).json(generalInformation);
@@ -67,7 +73,7 @@ export const createGeneralInformation = async (req, res) => {
     const newGeneralInformation = await prisma.generalInformation.create({
       data: {
         pspId,
-        reportingDate: formatDate(reportingDate),
+        reportingDate: normalizeReportingDateISO(reportingDate),
         totalNumberOfStaffForTheOrganization: parseInt(totalNumberOfStaffForTheOrganization),
         totalNumberSupportingComplainceAMLTFPF: parseInt(totalNumberSupportingComplainceAMLTFPF),
       },
@@ -102,7 +108,7 @@ export const updateGeneralInformation = async (req, res) => {
       where: { rowId },
       data: {
         pspId,
-        reportingDate: formatDate(reportingDate),
+        reportingDate: normalizeReportingDateISO(reportingDate),
         totalNumberOfStaffForTheOrganization: parseInt(totalNumberOfStaffForTheOrganization),
         totalNumberSupportingComplainceAMLTFPF: parseInt(totalNumberSupportingComplainceAMLTFPF),
       },
@@ -178,8 +184,8 @@ export const createGeneralInformationFromCSV = async (req, res) => {
           try {
             await prisma.generalInformation.create({
               data: {
-                pspId: newSplit[0],
-                reportingDate: newSplit[1],
+                pspId: newSplit[0]?.trim(),
+                reportingDate: normalizeReportingDateISO(newSplit[1]),
                 totalNumberOfStaffForTheOrganization: parseInt(newSplit[2]),
                 totalNumberSupportingComplainceAMLTFPF: parseInt(newSplit[3]),
               },

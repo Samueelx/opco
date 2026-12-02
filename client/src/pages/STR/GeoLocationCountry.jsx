@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AddGeoLocationCountryModal } from "../../components";
 import apiRequest from "../../lib/apiRequest";
 import { Dialog, Transition } from "@headlessui/react";
@@ -160,24 +160,30 @@ function GeoLocationCountryHeader() {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 const GeoLocationCountry = () => {
     const [data, setData] = useState([]);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
     const [isAddOpen, setIsAddOpen] = useState(false);
     const [isCsvOpen, setIsCsvOpen] = useState(false);
     const [reportingDate, setReportingDate] = useState("");
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
+        setLoading(true);
+        setError("");
         try {
-            const res = await apiRequest.get("/geo-location-country");
-            setData(res.data);
+            const endpoint = reportingDate
+                ? `/geo-location-country/${reportingDate}`
+                : "/geo-location-country";
+            const res = await apiRequest.get(endpoint);
+            setData(Array.isArray(res.data) ? res.data : []);
         } catch (err) {
             console.error("Error fetching Geo Location Country data:", err);
+            setError(err.response?.data?.message || "Failed to fetch Geographical Location (Country) data.");
+        } finally {
+            setLoading(false);
         }
-    };
+    }, [reportingDate]);
 
-    useEffect(() => { fetchData(); }, []);
-
-    const filtered = reportingDate
-        ? data.filter((r) => r.reportingDate === reportingDate)
-        : data;
+    useEffect(() => { fetchData(); }, [fetchData]);
 
     const fmt = (n) => (n ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -197,7 +203,7 @@ const GeoLocationCountry = () => {
                             onChange={(e) => setReportingDate(e.target.value)}
                         />
                         {reportingDate && (
-                            <button onClick={() => setReportingDate("")} className="text-xs text-gray-500 underline">
+                            <button type="button" onClick={() => setReportingDate("")} className="text-xs text-gray-500 underline">
                                 Clear
                             </button>
                         )}
@@ -206,11 +212,19 @@ const GeoLocationCountry = () => {
 
                 {/* Table */}
                 <div className="overflow-x-auto">
-                    {filtered.length > 0 ? (
+                    {loading ? (
+                        <div className="flex-center p-4">
+                            <p className="text-base italic text-gray-500">Loading...</p>
+                        </div>
+                    ) : error ? (
+                        <div className="flex-center p-4">
+                            <p className="text-base font-semibold italic text-red-500">{error}</p>
+                        </div>
+                    ) : data.length > 0 ? (
                         <table className="border-collapse w-full mb-10">
                             <GeoLocationCountryHeader />
                             <tbody>
-                                {filtered.map((item) => (
+                                {data.map((item) => (
                                     <tr key={item.rowId} className="border-b hover:bg-gray-50">
                                         <td className="px-6 py-4 text-sm text-gray-900">{item.reportingDate}</td>
                                         <td className="px-6 py-4 text-sm text-gray-500">{getDesc(item.countryOfInterest)}</td>

@@ -70,6 +70,11 @@ const UNSanctionedList = () => {
             )}
           </div>
         </div>
+        <div className="mx-auto max-w-2xl bg-amber-50 border border-amber-300 text-amber-800 rounded-md px-4 py-2 text-sm text-center">
+          <span className="font-semibold">Note:</span> Do not include a{" "}
+          <span className="font-mono font-semibold">Row ID</span> column in CSV
+          files uploaded for this report.
+        </div>
         <div className="overflow-x-auto">
           {loading ? (
             <div className="flex-center p-4">

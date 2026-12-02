@@ -116,6 +116,9 @@ export default function UploadSuspiciousTransactionsModal({
                         NUMBER_OF_PF_RELATED_STRs_REPORTED, NO_OF_TRANSACTIONS_ABOVE_USD_15000, 
                         TOTAL_VALUE_OF_TRANSACTIONS_ABOVE_USD_15000_IN_KSH_000
                       </p>
+                      <p className="mt-2 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-300 rounded px-3 py-1.5">
+                        Note: Please do not include a <span className="font-mono font-semibold">Row ID</span> column in the CSV file.
+                      </p>
                     </div>
                     <div className="mt-4">
                       <button

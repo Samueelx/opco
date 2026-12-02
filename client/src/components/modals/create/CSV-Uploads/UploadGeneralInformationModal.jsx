@@ -114,6 +114,9 @@ export default function UploadGeneralInformationModal({
                         CSV file must include columns: PSP_ID, REPORTING_DATE,
                         TOTAL_NUMBER_OF_STAFF, COMPLIANCE_STAFF_AML_TF_PF
                       </p>
+                      <p className="mt-2 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-300 rounded px-3 py-1.5">
+                        Note: Please do not include a <span className="font-mono font-semibold">Row ID</span> column in the CSV file.
+                      </p>
                     </div>
                     <div className="mt-4">
                       <button

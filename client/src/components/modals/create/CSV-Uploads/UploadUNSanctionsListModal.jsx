@@ -118,6 +118,9 @@ export default function UploadUNSanctionsListModal({
                       ACCOUNT_NAME, ACCOUNT_NUMBER, FINANCIAL_INSTITUTION,
                       INSTITUTIONS_INVOLVED, COUNTRIES_INVOLVED, AMOUNT
                     </p>
+                    <p className="mt-2 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-300 rounded px-3 py-1.5">
+                      Note: Please do not include a <span className="font-mono font-semibold">Row ID</span> column in the CSV file.
+                    </p>
                   </div>
 
                   <div className="mt-4">

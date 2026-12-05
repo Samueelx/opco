@@ -3,6 +3,12 @@ import { useState } from "react";
 import DeleteModal from "../../../modals/delete/DeleteModal";
 import EditSuspiciousTransactionModal from "../../../modals/edit/STR/EditSuspiciousTransactionModal";
 
+const codeToDescription = {
+  MLCFTFC01: "Suspicious",
+  MLCFTFC02: "Cash",
+};
+const getDesc = (code) => codeToDescription[code] || code;
+
 const SuspiciousTransactionsRow = ({ transaction, onRecordAdded }) => {
   let [isOpen, setIsOpen] = useState(false);
   let [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -19,7 +25,7 @@ const SuspiciousTransactionsRow = ({ transaction, onRecordAdded }) => {
     <tr className="even:bg-[#f2f2f2] hover:bg-[#ddd]">
       <td className="border py-2 px-4">{transaction.pspId}</td>
       <td className="border py-2 px-4">{transaction.reportingDate}</td>
-      <td className="border py-2 px-4">{transaction.transactionFlag}</td>
+      <td className="border py-2 px-4">{getDesc(transaction.transactionFlag)}</td>
       <td className="border py-2 px-4 text-center">
         {transaction.numberOfMLRelatedSTRsReported}
       </td>

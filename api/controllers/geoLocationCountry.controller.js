@@ -2,22 +2,37 @@ import prisma from "../lib/prisma.js";
 import {
   getReportingDateVariants,
   normalizeReportingDateISO,
+  parseAmount,
 } from "../utils/utils.js";
 
+const DEFAULT_PSP_ID = "0800002";
+
+const parseIntSafe = (value) => {
+  if (typeof value === "string") {
+    return parseInt(value.replace(/,/g, "").trim(), 10) || 0;
+  }
+  return parseInt(value, 10) || 0;
+};
+
 export const createGeoLocationCountry = async (req, res) => {
-  const data = req.body;
+  const payload = Array.isArray(req.body) ? req.body : [req.body];
 
   try {
     if (req.userType !== "compliance" && req.userType !== "superAdmin")
       return res.status(403).json({ message: "Not Authorized!" });
 
-    const formattedData = data.map((item) => ({
-      ...item,
+    if (payload.length === 0) {
+      return res.status(400).json({ message: "No records provided!" });
+    }
+
+    const formattedData = payload.map((item) => ({
+      pspId: (item.pspId && String(item.pspId).trim()) || DEFAULT_PSP_ID,
       reportingDate: normalizeReportingDateISO(item.reportingDate),
-      numberOfInflows: parseInt(item.numberOfInflows, 10),
-      valueOfInflows: parseFloat(item.valueOfInflows),
-      numberOfOutflows: parseInt(item.numberOfOutflows, 10),
-      valueOfOutflows: parseFloat(item.valueOfOutflows),
+      countryOfInterest: String(item.countryOfInterest || "").trim(),
+      numberOfInflows: parseIntSafe(item.numberOfInflows),
+      valueOfInflows: parseAmount(item.valueOfInflows),
+      numberOfOutflows: parseIntSafe(item.numberOfOutflows),
+      valueOfOutflows: parseAmount(item.valueOfOutflows),
     }));
 
     const result = await prisma.geoLocationCountry.createMany({

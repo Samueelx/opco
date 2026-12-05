@@ -4,21 +4,30 @@ import {
   normalizeReportingDateISO,
 } from "../utils/utils.js";
 
+const DEFAULT_PSP_ID = "0800002";
+
 export const createGeoLocationBorder = async (req, res) => {
-  const data = req.body;
+  const payload = Array.isArray(req.body) ? req.body : [req.body];
 
   try {
     if (req.userType !== "compliance" && req.userType !== "superAdmin")
       return res.status(403).json({ message: "Not Authorized!" });
 
-    const formattedData = data.map((item) => ({
-      ...item,
+    if (payload.length === 0) {
+      return res.status(400).json({ message: "No records provided!" });
+    }
+
+    const formattedData = payload.map((item) => ({
+      pspId: (item.pspId && String(item.pspId).trim()) || DEFAULT_PSP_ID,
       reportingDate: normalizeReportingDateISO(item.reportingDate),
-      numberOfTransactions: item.numberOfTransactions != null
-        ? parseInt(item.numberOfTransactions, 10)
+      borderPoint: String(item.borderPoint || "").trim(),
+      agentType: String(item.agentType || "").trim(),
+      transactionType: String(item.transactionType || "").trim(),
+      numberOfTransactions: item.numberOfTransactions != null && item.numberOfTransactions !== ""
+        ? parseInt(String(item.numberOfTransactions).replace(/,/g, ""), 10)
         : null,
-      valueOfTransactions: item.valueOfTransactions != null
-        ? parseFloat(item.valueOfTransactions)
+      valueOfTransactions: item.valueOfTransactions != null && item.valueOfTransactions !== ""
+        ? parseFloat(String(item.valueOfTransactions).replace(/,/g, ""))
         : null,
     }));
 

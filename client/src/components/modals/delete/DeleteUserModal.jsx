@@ -12,16 +12,16 @@ export default function DeleteUserModal({ isOpen, setIsOpen, user }) {
     setIsOpen(false);
   }
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
+    setErr("");
+    setLoading(true);
     try {
-      setLoading(true);
-
-      deleteUser(user.id);
+      await deleteUser(user.id);
 
       setLoading(false);
       closeModal();
     } catch (error) {
-      setErr(error.response.data.message);
+      setErr(error.response?.data?.message || "Failed to delete user!");
       setLoading(false);
     }
   };

@@ -125,8 +125,8 @@ function UploadGeoLocationBorderModal({ isOpen, setIsOpen, onRecordAdded }) {
             try {
                 const jsonData = parseCSV(event.target.result);
                 const mappedData = jsonData.map((row) => ({
-                    pspId: String(row["PSP ID"] || row.pspId || ""),
-                    reportingDate: String(row["Reporting date"] || row["Reporting Date"] || row.reportingDate || ""),
+                    pspId: String(row["PSP ID"] || row["PSP_ID"] || row.pspId || "0800002").trim(),
+                    reportingDate: String(row["Reporting date"] || row["Reporting Date"] || row["REPORTING_DATE"] || row.reportingDate || "").trim(),
                     borderPoint: String(row["Border points"] || row.borderPoint || ""),
                     agentType: String(row["Agent type"] || row.agentType || ""),
                     transactionType: mapTransactionType(String(row["Transaction type"] || row.transactionType || "")),

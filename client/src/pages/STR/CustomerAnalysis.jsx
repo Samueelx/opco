@@ -41,15 +41,63 @@ const codeToDescription = {
 };
 const getDesc = (code) => codeToDescription[code] || code;
 
-// ─── Inline CSV Upload Modal ──────────────────────────────────────────────────
+// ─── CSV Parser (handles quoted fields with commas) ───────────────────────────
+const parseCsvLine = (line) => {
+    const values = [];
+    let current = "";
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (inQuotes) {
+            if (ch === '"') {
+                if (i + 1 < line.length && line[i + 1] === '"') { current += '"'; i++; }
+                else { inQuotes = false; }
+            } else { current += ch; }
+        } else {
+            if (ch === '"') { inQuotes = true; }
+            else if (ch === ",") { values.push(current.trim()); current = ""; }
+            else { current += ch; }
+        }
+    }
+    values.push(current.trim());
+    return values;
+};
+
 const parseCSV = (csvText) => {
-    const lines = csvText.trim().split(/\r?\n/);
+    const lines = csvText.trim().split(/\r?\n/).filter((l) => l.trim() !== "");
     if (lines.length < 2) return [];
-    const headers = lines[0].split(",").map((h) => h.trim().replace(/^"|"$/g, ""));
+    const headers = parseCsvLine(lines[0]);
     return lines.slice(1).map((line) => {
-        const values = line.split(",").map((v) => v.trim().replace(/^"|"$/g, ""));
+        const values = parseCsvLine(line);
         return headers.reduce((obj, h, i) => { obj[h] = values[i] ?? ""; return obj; }, {});
     });
+};
+
+const CODE_NORMALIZATION_MAP = {
+    MLCFTTT01: "MLCFTTTO1",
+    MLCFTTT02: "MLCFTTTO2",
+    MLCFTTT03: "MLCFTTTO3",
+    MLCFTTT04: "MLCFTTTO4",
+    MLCFTCC01: "MLCFTCCO1",
+    MLCFTCC02: "MLCFTCCO2",
+    MLCFTCC03: "MLCFTCCO3",
+    MLCFTCC04: "MLCFTCCO4",
+    MLCFTCC05: "MLCFTCCO5",
+    MLCFTCC06: "MLCFTCCO6",
+    MLCFTCC07: "MLCFTCCO7",
+    MLCFTCC08: "MLCFTCCO8",
+    MLCFTCC09: "MLCFTCCO9",
+};
+
+const normalizeCode = (code) => {
+    const cleaned = String(code || "").trim();
+    return CODE_NORMALIZATION_MAP[cleaned] || cleaned;
+};
+
+const parseNumeric = (value) => {
+    if (value == null || value === "" || value === "-") return 0;
+    const num = Number(String(value).replace(/,/g, "").trim());
+    return Number.isNaN(num) ? 0 : num;
 };
 
 function UploadCustomerAnalysisModal({ isOpen, setIsOpen, onRecordAdded }) {
@@ -69,13 +117,14 @@ function UploadCustomerAnalysisModal({ isOpen, setIsOpen, onRecordAdded }) {
             try {
                 const jsonData = parseCSV(event.target.result);
                 const mappedData = jsonData.map((row) => ({
-                    reportingDate: String(row["Reporting Date"] || row.reportingDate || ""),
-                    customerType: String(row["Customer type"] || row.customerType || ""),
-                    customerCategory: String(row["Customer category"] || row.customerCategory || ""),
-                    transactionType: String(row["Transaction type"] || row.transactionType || ""),
-                    numberOfCustomers: Number(row["Number of customers"] || row.numberOfCustomers || 0),
-                    numberOfTransactions: Number(row["Number of transactions"] || row.numberOfTransactions || 0),
-                    valueOfTransactions: Number(row["Value of transactions"] || row.valueOfTransactions || 0),
+                    pspId: String(row["PSP ID"] || row["PSP_ID"] || row.pspId || "0800002").trim(),
+                    reportingDate: String(row["Reporting Date"] || row["Reporting date"] || row["REPORTING_DATE"] || row.reportingDate || "").trim(),
+                    customerType: normalizeCode(row["Customer type"] || row["Customer Type"] || row.customerType),
+                    customerCategory: normalizeCode(row["Customer category"] || row["Customer Category"] || row.customerCategory),
+                    transactionType: normalizeCode(row["Transaction type"] || row["Transaction Type"] || row.transactionType),
+                    numberOfCustomers: parseNumeric(row["Number of customers"] ?? row.numberOfCustomers),
+                    numberOfTransactions: parseNumeric(row["Number of transactions"] ?? row.numberOfTransactions),
+                    valueOfTransactions: parseNumeric(row["Value of transactions"] ?? row.valueOfTransactions),
                 }));
                 await apiRequest.post("/customer-analysis", mappedData);
                 onRecordAdded();

@@ -43,15 +43,42 @@ const codeToDescription = {
 };
 const getDesc = (code) => codeToDescription[code] || code;
 
-// ─── CSV Parser ───────────────────────────────────────────────────────────────
+// ─── CSV Parser (handles quoted fields with commas) ───────────────────────────
+const parseCsvLine = (line) => {
+    const values = [];
+    let current = "";
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (inQuotes) {
+            if (ch === '"') {
+                if (i + 1 < line.length && line[i + 1] === '"') { current += '"'; i++; }
+                else { inQuotes = false; }
+            } else { current += ch; }
+        } else {
+            if (ch === '"') { inQuotes = true; }
+            else if (ch === ",") { values.push(current.trim()); current = ""; }
+            else { current += ch; }
+        }
+    }
+    values.push(current.trim());
+    return values;
+};
+
 const parseCSV = (csvText) => {
-    const lines = csvText.trim().split(/\r?\n/);
+    const lines = csvText.trim().split(/\r?\n/).filter((l) => l.trim() !== "");
     if (lines.length < 2) return [];
-    const headers = lines[0].split(",").map((h) => h.trim().replace(/^"|"$/g, ""));
+    const headers = parseCsvLine(lines[0]);
     return lines.slice(1).map((line) => {
-        const values = line.split(",").map((v) => v.trim().replace(/^"|"$/g, ""));
+        const values = parseCsvLine(line);
         return headers.reduce((obj, h, i) => { obj[h] = values[i] ?? ""; return obj; }, {});
     });
+};
+
+const parseNumeric = (value) => {
+    if (value == null || value === "" || value === "-") return 0;
+    const num = Number(String(value).replace(/,/g, "").trim());
+    return Number.isNaN(num) ? 0 : num;
 };
 
 // ─── Bulk Upload Modal ────────────────────────────────────────────────────────
@@ -72,12 +99,13 @@ function UploadGeoLocationCountryModal({ isOpen, setIsOpen, onRecordAdded }) {
             try {
                 const jsonData = parseCSV(event.target.result);
                 const mappedData = jsonData.map((row) => ({
-                    reportingDate: String(row["Reporting Date"] || row.reportingDate || ""),
-                    countryOfInterest: String(row["Countries of interest"] || row.countryOfInterest || ""),
-                    numberOfInflows: Number(row["Number of inflows/transfers"] || row.numberOfInflows || 0),
-                    valueOfInflows: Number(row["Value of inflows/transfers"] || row.valueOfInflows || 0),
-                    numberOfOutflows: Number(row["Number of outflows/transfers"] || row.numberOfOutflows || 0),
-                    valueOfOutflows: Number(row["Value of outflows/transfers"] || row.valueOfOutflows || 0),
+                    pspId: String(row["PSP ID"] || row["PSP_ID"] || row.pspId || "0800002").trim(),
+                    reportingDate: String(row["Reporting Date"] || row["Reporting date"] || row["REPORTING_DATE"] || row.reportingDate || "").trim(),
+                    countryOfInterest: String(row["Countries of interest"] || row["Country of interest"] || row.countryOfInterest || "").trim(),
+                    numberOfInflows: parseNumeric(row["Number of inflows/transfers"] ?? row.numberOfInflows),
+                    valueOfInflows: parseNumeric(row["Value of inflows/transfers"] ?? row.valueOfInflows),
+                    numberOfOutflows: parseNumeric(row["Number of outflows/transfers"] ?? row.numberOfOutflows),
+                    valueOfOutflows: parseNumeric(row["Value of outflows/transfers"] ?? row.valueOfOutflows),
                 }));
                 await apiRequest.post("/geo-location-country", mappedData);
                 onRecordAdded();

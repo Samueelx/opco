@@ -2,24 +2,38 @@ import prisma from "../lib/prisma.js";
 import {
   getReportingDateVariants,
   normalizeReportingDateISO,
+  parseAmount,
 } from "../utils/utils.js";
 
+const DEFAULT_PSP_ID = "0800002";
+
+const parseIntSafe = (value) => {
+  if (typeof value === "string") {
+    return parseInt(value.replace(/,/g, "").trim(), 10) || 0;
+  }
+  return parseInt(value, 10) || 0;
+};
+
 export const createCustomerAnalysis = async (req, res) => {
-  const data = req.body;
+  const payload = Array.isArray(req.body) ? req.body : [req.body];
 
   try {
     if (req.userType !== "compliance" && req.userType !== "superAdmin")
       return res.status(403).json({ message: "Not Authorized!" });
 
-    const pspId = req.userId || req.body[0]?.pspId; // Assuming PSP ID comes from auth or the payload
+    if (payload.length === 0) {
+      return res.status(400).json({ message: "No records provided!" });
+    }
 
-    const formattedData = data.map((item) => ({
-      ...item,
-      pspId: item.pspId || pspId, // fallback if not provided per item
+    const formattedData = payload.map((item) => ({
+      pspId: (item.pspId && String(item.pspId).trim()) || DEFAULT_PSP_ID,
       reportingDate: normalizeReportingDateISO(item.reportingDate),
-      numberOfCustomers: parseInt(item.numberOfCustomers, 10),
-      numberOfTransactions: parseInt(item.numberOfTransactions, 10),
-      valueOfTransactions: parseFloat(item.valueOfTransactions),
+      customerType: String(item.customerType || "").trim(),
+      customerCategory: String(item.customerCategory || "").trim(),
+      transactionType: String(item.transactionType || "").trim(),
+      numberOfCustomers: parseIntSafe(item.numberOfCustomers),
+      numberOfTransactions: parseIntSafe(item.numberOfTransactions),
+      valueOfTransactions: parseAmount(item.valueOfTransactions),
     }));
 
     const result = await prisma.customerAnalysis.createMany({

@@ -35,6 +35,7 @@ export const UsersContextProvider = ({ children }) => {
       await fetchData();
     } catch (error) {
       console.error(error);
+      throw error;
     }
   };
 

@@ -28,6 +28,7 @@ const upload = multer({ dest: uploadDirectory });
 
 exchangeRatePositionRouter.post(
   "/upload-csv",
+  verifyToken,
   upload.single("file"),
   createForeignExchangePositionFromCSV
 );

@@ -28,6 +28,7 @@ const upload = multer({ dest: uploadDirectory });
 
 cybersecurityIncidentRouter.post(
   "/upload-csv",
+  verifyToken,
   upload.single("file"),
   createCybersecurityIncidentFromCSV
 );

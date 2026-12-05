@@ -1,4 +1,3 @@
-import jwt from "jsonwebtoken";
 import fs from "fs";
 import path from "path";
 import csv from "csv-parser";
@@ -9,14 +8,12 @@ import { parseAmount } from "../utils/utils.js";
 
 // Get all Customer Complaints
 export const getCustomerComplaints = async (req, res) => {
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "cx" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const customerComplaints = await prisma.customerComplaint.findMany();
 
@@ -32,11 +29,10 @@ export const getCustomerComplaints = async (req, res) => {
 export const getUniqueReportingDates = async (req, res) => {
   const token = req.cookies?.token
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "cx" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const uniqueDates = await prisma.customerComplaint.findMany({
       distinct: ['reportingDate'],
@@ -54,16 +50,14 @@ export const getUniqueReportingDates = async (req, res) => {
 // Get a Customer Complaint
 export const getCustomerComplaint = async (req, res) => {
   const date = req.params.reportingDate;
-  const token = req.cookies?.token;
 
   const reportingDate = date.split("-").join("/")
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "cx" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const oneCustomerComplaint = await prisma.customerComplaint.findMany({
       where: { reportingDate },
@@ -100,14 +94,12 @@ export const createCustomerComplaint = async (req, res) => {
     amountLost,
     amountRecovered,
   } = req.body;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "cx" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const newCustomerComplaint = await prisma.customerComplaint.create({
       data: {
@@ -165,14 +157,12 @@ export const updateCustomerComplaint = async (req, res) => {
     amountLost,
     amountRecovered,
   } = req.body;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "cx" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const updatedCustomerComplaint = await prisma.customerComplaint.update({
       where: { rowId },
@@ -210,14 +200,12 @@ export const updateCustomerComplaint = async (req, res) => {
 // Delete a Customer Complaint
 export const deleteCustomerComplaint = async (req, res) => {
   const rowId = req.params.rowId;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "cx" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     await prisma.customerComplaint.delete({
       where: { rowId },
@@ -243,7 +231,6 @@ const deleteFile = (filePath) => {
 
 export const createCustomerComplaintFromCSV = async (req, res) => {
   const filePath = path.resolve(req.file.path);
-  const token = req.cookies?.token;
 
   console.log(`File path on Customer complaint: ${filePath}`); // Debugging line to log file path
 
@@ -252,11 +239,10 @@ export const createCustomerComplaintFromCSV = async (req, res) => {
       console.error(`File not found: ${filePath}`);
       return res.status(400).json({ message: "File not found!" });
     }
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "cx" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const rows = [];
     fs.createReadStream(filePath)

@@ -1,4 +1,3 @@
-import jwt from "jsonwebtoken";
 import fs from "fs";
 import path from "path";
 import csv from "csv-parser";
@@ -8,14 +7,12 @@ import { parseAmount } from "../utils/utils.js";
 
 // Get all Financial position and Comprehensive Incomes
 export const getFinancialPositions = async (req, res) => {
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "trust" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const financialPosition = await prisma.financialPosition.findMany();
 
@@ -31,14 +28,12 @@ export const getFinancialPositions = async (req, res) => {
 // Get a Financial position and Comprehensive Income
 export const getFinancialPosition = async (req, res) => {
   const rowId = req.params.rowId;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "trust" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const financialPosition = await prisma.financialPosition.findUnique({
       where: { rowId },
@@ -63,14 +58,12 @@ export const createFinancialPosition = async (req, res) => {
     numberOfEmployees,
     numberOfOutlets,
   } = req.body;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "trust" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const newFinancialPosition = await prisma.financialPosition.create({
       data: {
@@ -104,14 +97,12 @@ export const updateFinancialPosition = async (req, res) => {
     numberOfEmployees,
     numberOfOutlets,
   } = req.body;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "trust" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const updatedFinancialPosition = await prisma.financialPosition.update({
       where: { rowId },
@@ -138,14 +129,12 @@ export const updateFinancialPosition = async (req, res) => {
 // Delete a Financial position and Comprehensive Income
 export const deleteFinancialPosition = async (req, res) => {
   const rowId = req.params.rowId;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "trust" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     await prisma.financialPosition.delete({
       where: { rowId },
@@ -173,7 +162,6 @@ const deleteFile = (filePath) => {
 
 export const createFinancialPositionFromCSV = async (req, res) => {
   const filePath = path.resolve(req.file.path);
-  const token = req.cookies?.token;
 
   console.log(`File path: ${filePath}`); // Debugging line to log file path
 
@@ -182,11 +170,10 @@ export const createFinancialPositionFromCSV = async (req, res) => {
       console.error(`File not found: ${filePath}`);
       return res.status(400).json({ message: "File not found!" });
     }
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "trust" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const rows = [];
     fs.createReadStream(filePath)

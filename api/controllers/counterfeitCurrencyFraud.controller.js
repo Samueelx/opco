@@ -1,4 +1,3 @@
-import jwt from "jsonwebtoken";
 import fs from "fs";
 import path from "path";
 import csv from "csv-parser";
@@ -9,14 +8,12 @@ import { formatDateToIncidentDateFormat } from "../utils/utils.js";
 
 // Get all Counterfeit Currency Frauds
 export const getCounterfeitCurrencyFrauds = async (req, res) => {
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "security" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const counterfeitCurrencyFrauds =
       await prisma.counterfeitCurrencyFraud.findMany();
@@ -32,16 +29,14 @@ export const getCounterfeitCurrencyFrauds = async (req, res) => {
 // Get a Counterfeit Currency Fraud
 export const getCounterfeitCurrencyFraud = async (req, res) => {
   const date = req.params.reportingDate;
-  const token = req.cookies?.token;
 
   const reportingDate = formatDateToIncidentDateFormat(date)
   
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "security" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const counterfeitCurrencyFraud =
       await prisma.counterfeitCurrencyFraud.findMany({
@@ -72,14 +67,12 @@ export const createCounterfeitCurrencyFraud = async (req, res) => {
     remarks,
     numberOfPieces,
   } = req.body;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "security" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const newCounterfeitCurrencyFraud =
       await prisma.counterfeitCurrencyFraud.create({
@@ -125,14 +118,12 @@ export const updateCounterfeitCurrencyFraud = async (req, res) => {
     remarks,
     numberOfPieces,
   } = req.body;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "security" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const updatedcounterfeitCurrencyFraud =
       await prisma.counterfeitCurrencyFraud.update({
@@ -165,14 +156,12 @@ export const updateCounterfeitCurrencyFraud = async (req, res) => {
 // Delete a Counterfeit Currency Fraud
 export const deleteCounterfeitCurrencyFraud = async (req, res) => {
   const rowId = req.params.rowId;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "security" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     await prisma.counterfeitCurrencyFraud.delete({
       where: { rowId },
@@ -198,7 +187,6 @@ const deleteFile = (filePath) => {
 
 export const createCounterfeitCurrencyFraudFromCSV = async (req, res) => {
   const filePath = path.resolve(req.file.path);
-  const token = req.cookies?.token;
 
   console.log(`File path: ${filePath}`); // Debugging line to log file path
 
@@ -207,11 +195,10 @@ export const createCounterfeitCurrencyFraudFromCSV = async (req, res) => {
       console.error(`File not found: ${filePath}`);
       return res.status(400).json({ message: "File not found!" });
     }
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "security" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const rows = [];
     fs.createReadStream(filePath)

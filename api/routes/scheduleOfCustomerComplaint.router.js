@@ -29,6 +29,7 @@ const upload = multer({ dest: uploadDirectory });
 
 scheduleOfCustomerComplaintRouter.post(
   "/upload-csv",
+  verifyToken,
   upload.single("file"),
   createCustomerComplaintFromCSV
 );

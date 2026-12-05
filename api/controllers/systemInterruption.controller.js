@@ -1,4 +1,3 @@
-import jwt from "jsonwebtoken";
 import fs from "fs";
 import path from "path";
 import csv from "csv-parser";
@@ -8,13 +7,11 @@ import { parseAmount } from "../utils/utils.js";
 
 // Get all System Interruptions
 export const getSystemInterruptions = async (req, res) => {
-  const token = req.cookies?.token;
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "nps" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const systemInterruptions = await prisma.systemInterruption.findMany();
 
@@ -29,14 +26,12 @@ export const getSystemInterruptions = async (req, res) => {
 // Get a System Interruption
 export const getSystemInterruption = async (req, res) => {
   const rowId = req.params.rowId;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "nps" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const systemInterruption = await prisma.systemInterruption.findUnique({
       where: { rowId },
@@ -69,14 +64,12 @@ export const createSystemInterruption = async (req, res) => {
     systemUptime,
   } = req.body;
   
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "nps" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const systemInterruption = await prisma.systemInterruption.create({
       data: {
@@ -125,14 +118,12 @@ export const updateSystemInterruption = async (req, res) => {
     systemUptime,
   } = req.body;
 
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "nps" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const updatedSystemInterruption = await prisma.systemInterruption.update({
       where: { rowId },
@@ -168,14 +159,12 @@ export const updateSystemInterruption = async (req, res) => {
 // Delete a System Interruption
 export const deleteSystemInterruption = async (req, res) => {
   const rowId = req.params.rowId;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "nps" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     await prisma.systemInterruption.delete({
       where: { rowId },
@@ -199,7 +188,6 @@ const deleteFile = (filePath) => {
 
 export const createSystemInterruptionFromCSV = async (req, res) => {
   const filePath = path.resolve(req.file.path);
-  const token = req.cookies?.token;
 
   console.log(`File path: ${filePath}`);
 
@@ -208,11 +196,10 @@ export const createSystemInterruptionFromCSV = async (req, res) => {
       console.error(`File not found: ${filePath}`);
       return res.status(400).json({ message: "File not found!" });
     }
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "nps" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const rows = [];
     fs.createReadStream(filePath)

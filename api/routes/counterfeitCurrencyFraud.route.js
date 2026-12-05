@@ -28,6 +28,7 @@ const upload = multer({ dest: uploadDirectory });
 
 counterfeitCurrencyFraudRouter.post(
   "/upload-csv",
+  verifyToken,
   upload.single("file"),
   createCounterfeitCurrencyFraudFromCSV
 );

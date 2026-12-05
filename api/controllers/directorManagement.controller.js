@@ -1,4 +1,3 @@
-import jwt from "jsonwebtoken";
 import fs from "fs";
 import path from "path";
 import csv from "csv-parser";
@@ -8,14 +7,12 @@ import { formatDate } from "../lib/utils.js";
 
 // Get all Director Management Infos
 export const getDirectorManagements = async (req, res) => {
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "legal" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const directorManagementInfos =
       await prisma.directorManagementInfo.findMany();
@@ -31,14 +28,12 @@ export const getDirectorManagements = async (req, res) => {
 // Get a Director Management Info
 export const getDirectorManagement = async (req, res) => {
   const rowId = req.params.rowId;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "legal" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const singleDirectorManagementInfo =
       await prisma.directorManagementInfo.findUnique({
@@ -84,14 +79,12 @@ export const createDirectorManagement = async (req, res) => {
     shareholdingInfo,
     bankingExperience,
   } = req.body;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "legal" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const newDirectorManagementInfo =
       await prisma.directorManagementInfo.create({
@@ -167,14 +160,12 @@ export const updateDirectorManagement = async (req, res) => {
     shareholdingInfo,
     bankingExperience,
   } = req.body;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "legal" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const updatedDirectorManagementInfo =
       await prisma.directorManagementInfo.update({
@@ -222,14 +213,12 @@ export const updateDirectorManagement = async (req, res) => {
 // Delete a Director Management Info
 export const deleteDirectorManagement = async (req, res) => {
   const rowId = req.params.rowId;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "legal" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     await prisma.directorManagementInfo.delete({
       where: { rowId },
@@ -255,7 +244,6 @@ const deleteFile = (filePath) => {
 
 export const createDirectorManagementFromCSV = async (req, res) => {
   const filePath = path.resolve(req.file.path);
-  const token = req.cookies?.token;
 
   console.log(`File path: ${filePath}`); // Debugging line to log file path
 
@@ -264,11 +252,10 @@ export const createDirectorManagementFromCSV = async (req, res) => {
       console.error(`File not found: ${filePath}`);
       return res.status(400).json({ message: "File not found!" });
     }
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "legal" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const rows = [];
     fs.createReadStream(filePath)

@@ -26,7 +26,7 @@ if (!fs.existsSync(uploadDirectory)) {
 
 const upload = multer({ dest: uploadDirectory });
 
-trusteesRouter.post("/upload-csv", upload.single("file"), createTrusteeFromCSV);
+trusteesRouter.post("/upload-csv", verifyToken, upload.single("file"), createTrusteeFromCSV);
 trusteesRouter.get("/", verifyToken, getTrustees);
 trusteesRouter.get("/:rowId", verifyToken, getTrustee);
 trusteesRouter.post("/", verifyToken, createTrustee);

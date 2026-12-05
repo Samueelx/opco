@@ -28,6 +28,7 @@ const upload = multer({ dest: uploadDirectory });
 
 directorsRouter.post(
   "/upload-csv",
+  verifyToken,
   upload.single("file"),
   createDirectorFromCSV
 );

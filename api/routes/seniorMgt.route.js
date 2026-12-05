@@ -28,6 +28,7 @@ const upload = multer({ dest: uploadDirectory });
 
 seniorMgtRouter.post(
   "/upload-csv",
+  verifyToken,
   upload.single("file"),
   createSeniorMgtFromCSV
 );

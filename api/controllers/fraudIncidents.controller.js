@@ -1,4 +1,3 @@
-import jwt from "jsonwebtoken";
 import fs from "fs";
 import path from "path";
 import csv from "csv-parser";
@@ -16,14 +15,12 @@ import {
 
 // Get all Fraud Incidents
 export const getFraudIncidents = async (req, res) => {
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "security" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const fraudIncidents = await prisma.fraudIncident.findMany();
 
@@ -38,14 +35,12 @@ export const getFraudIncidents = async (req, res) => {
 // Get a Fraud Incident
 export const getFraudIncident = async (req, res) => {
   const rowId = req.params.rowId;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "security" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const fraudIncident = await prisma.fraudIncident.findUnique({
       where: { rowId },
@@ -60,16 +55,14 @@ export const getFraudIncident = async (req, res) => {
 // Get a Fraud Incident by Reporting Date
 export const getFraudIncidentByDate = async (req, res) => {
   const reportingDate = req.params.reportingDate;
-  const token = req.cookies?.token;
 
   const formattedDate = formatDateToIncidentDateFormat(reportingDate)
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "security" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const fraudIncident = await prisma.fraudIncident.findMany({
       where: { reportingDate: formattedDate },
@@ -99,14 +92,12 @@ export const createFraudIncident = async (req, res) => {
     actionTaken,
     recoveryDetails,
   } = req.body;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "security" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const newFraudIncident = await prisma.fraudIncident.create({
       data: {
@@ -154,14 +145,12 @@ export const updateFraudIncident = async (req, res) => {
     actionTaken,
     recoveryDetails,
   } = req.body;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "security" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const updatedFraudIncident = await prisma.fraudIncident.update({
       where: { rowId },
@@ -194,14 +183,12 @@ export const updateFraudIncident = async (req, res) => {
 // Delete a Fraud Incident
 export const deleteFraudIncident = async (req, res) => {
   const rowId = req.params.rowId;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "security" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     await prisma.fraudIncident.delete({
       where: { rowId },
@@ -257,7 +244,6 @@ const parseIncidentAmount = (value) => {
 
 export const createFraudIncidentFromCSV = async (req, res) => {
   const filePath = path.resolve(req.file.path);
-  const token = req.cookies?.token;
 
   console.log(`File path: ${filePath}`);
 
@@ -266,11 +252,10 @@ export const createFraudIncidentFromCSV = async (req, res) => {
       console.error(`File not found: ${filePath}`);
       return res.status(400).json({ message: "File not found!" });
     }
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "security" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const results = [];
     const errors = [];

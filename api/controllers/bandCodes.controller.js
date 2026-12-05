@@ -1,13 +1,10 @@
-import jwt from "jsonwebtoken";
 
 import prisma from "../lib/prisma.js";
 
 export const getBandCodes = async (req, res) => {
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "marketing" && userTokenUserType !== "superAdmin")
       return res.status(403).json({ message: "Not Authorized!" });
@@ -25,11 +22,9 @@ export const getBandCodes = async (req, res) => {
 // Get a Counterfeit Currency Fraud
 export const getBandCode = async (req, res) => {
   const id = req.params.id;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "marketing" && userTokenUserType !== "superAdmin")
       return res.status(403).json({ message: "Not Authorized!" });
@@ -47,11 +42,9 @@ export const getBandCode = async (req, res) => {
 // Delete band code
 export const deleteTariff = async (req, res) => {
   const id = req.params.id;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "marketing" && userTokenUserType !== "superAdmin")
       return res.status(403).json({ message: "Not Authorized!" });
@@ -89,11 +82,9 @@ export const deleteTariff = async (req, res) => {
 // Create band codes from csv
 export const createBandCodesFromCSV = async (req, res) => {
   const { reportingDate, tariff } = req.body;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "marketing" && userTokenUserType !== "superAdmin")
       return res.status(403).json({ message: "Not Authorized!" });

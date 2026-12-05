@@ -1,4 +1,3 @@
-import jwt from "jsonwebtoken";
 import fs from "fs";
 import path from "path";
 import csv from "csv-parser";
@@ -8,13 +7,9 @@ import { parseAmount } from "../utils/utils.js";
 
 // Get all Trust Account Details
 export const getTrustAccounts = async (req, res) => {
-  const token = req.cookies?.token;
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
-
-    if (userTokenUserType !== "trust" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+    if (req.userType !== "trust" && req.userType !== "superAdmin")
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const trustAccounts = await prisma.trustAcc.findMany();
 
@@ -27,14 +22,10 @@ export const getTrustAccounts = async (req, res) => {
 // Get a Trust Account Details
 export const getTrustAccount = async (req, res) => {
   const reportingDate = req.params.reportingDate;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
-
-    if (userTokenUserType !== "trust" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+    if (req.userType !== "trust" && req.userType !== "superAdmin")
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const trustAccount = await prisma.trustAcc.findMany({
       where: { reportingDate },
@@ -62,17 +53,10 @@ export const createTrustAccount = async (req, res) => {
     interestEarned,
     trustAccInterestUtilized,
   } = req.body;
-  // const tokenUserId = req.userId;
-  const token = req.cookies?.token;
-  console.log("Req in controller:", req)
-  
-  try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    console.log("Decoded token in controller:", decodedToken)
-    const userTokenUserType = decodedToken.userType;
 
-    if (userTokenUserType !== "trust" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+  try {
+    if (req.userType !== "trust" && req.userType !== "superAdmin")
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const newTrustAcc = await prisma.trustAcc.create({
       data: {
@@ -116,14 +100,9 @@ export const updateTrustAccount = async (req, res) => {
     trustAccInterestUtilized,
   } = req.body;
 
-  const token = req.cookies?.token;
-
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
-
-    if (userTokenUserType !== "trust" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+    if (req.userType !== "trust" && req.userType !== "superAdmin")
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const updatedTrustAcc = await prisma.trustAcc.update({
       where: { rowId },
@@ -156,14 +135,10 @@ export const updateTrustAccount = async (req, res) => {
 // Delete a Trust Account Detail
 export const deleteTrustAccount = async (req, res) => {
   const rowId = req.params.rowId;
-  const token = req.cookies?.token;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
-
-    if (userTokenUserType !== "trust" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+    if (req.userType !== "trust" && req.userType !== "superAdmin")
+      return res.status(403).json({ message: "Not Authorized!" });
 
     await prisma.trustAcc.delete({
       where: { rowId },
@@ -186,7 +161,6 @@ const deleteFile = (filePath) => {
 
 export const createTrustAccountFromCSV = async (req, res) => {
   const filePath = path.resolve(req.file.path);
-  const token = req.cookies?.token;
 
   console.log(`File path: ${filePath}`); // Debugging line to log file path
 
@@ -195,12 +169,11 @@ export const createTrustAccountFromCSV = async (req, res) => {
       console.error(`File not found: ${filePath}`);
       return res.status(400).json({ message: "File not found!" });
     }
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
-    console.log("user type", userTokenUserType);
 
-    if (userTokenUserType !== "trust" && userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+    if (req.userType !== "trust" && req.userType !== "superAdmin") {
+      deleteFile(filePath);
+      return res.status(403).json({ message: "Not Authorized!" });
+    }
 
     const rows = [];
     fs.createReadStream(filePath)

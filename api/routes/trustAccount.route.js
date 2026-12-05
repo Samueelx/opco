@@ -28,6 +28,7 @@ const upload = multer({ dest: uploadDirectory });
 
 trustAccountRouter.post(
   "/upload-csv",
+  verifyToken,
   upload.single("file"),
   createTrustAccountFromCSV
 );

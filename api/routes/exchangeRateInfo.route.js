@@ -28,6 +28,7 @@ const upload = multer({ dest: uploadDirectory });
 
 exchangeRateInfoRouter.post(
   "/upload-csv",
+  verifyToken,
   upload.single("file"),
   createExchangeRateInfoFromCSV
 );

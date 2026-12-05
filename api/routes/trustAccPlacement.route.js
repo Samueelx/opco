@@ -28,6 +28,7 @@ const upload = multer({ dest: uploadDirectory });
 
 trustAccPlacementRouter.post(
   "/upload-csv",
+  verifyToken,
   upload.single("file"),
   createTrustAccPlacementFromCSV
 );

@@ -1,16 +1,13 @@
-import jwt from "jsonwebtoken";
 
 import prisma from "../lib/prisma.js";
 
 // Get a Users
 export const getUsers = async (req, res) => {
-  const token = req.cookies?.token;
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const users = await prisma.user.findMany({
       select: {
@@ -30,15 +27,13 @@ export const getUsers = async (req, res) => {
 
 // Get a User
 export const getUser = async (req, res) => {
-  const token = req.cookies?.token;
   const id = req.params.id;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const user = await prisma.user.findUnique({
       where: { id },
@@ -59,16 +54,14 @@ export const getUser = async (req, res) => {
 
 // Update a User
 export const updateUser = async (req, res) => {
-  const token = req.cookies?.token;
   const id = req.params.id;
   const { verified } = req.body;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     const updatedUser = await prisma.user.update({
       where: { id },
@@ -90,15 +83,13 @@ export const updateUser = async (req, res) => {
 
 // Delete a User
 export const deleteUser = async (req, res) => {
-  const token = req.cookies?.token;
   const id = req.params.id;
 
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const userTokenUserType = decodedToken.userType;
+    const userTokenUserType = req.userType;
 
     if (userTokenUserType !== "superAdmin")
-      return res.status(500).json({ message: "Not Authorized!" });
+      return res.status(403).json({ message: "Not Authorized!" });
 
     await prisma.user.delete({
       where: { id },

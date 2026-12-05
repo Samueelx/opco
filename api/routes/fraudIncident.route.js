@@ -29,6 +29,7 @@ const upload = multer({ dest: uploadDirectory });
 
 fraudIncidentRouter.post(
   "/upload-csv",
+  verifyToken,
   upload.single("file"),
   createFraudIncidentFromCSV
 );

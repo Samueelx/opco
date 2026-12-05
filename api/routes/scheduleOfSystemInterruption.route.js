@@ -28,6 +28,7 @@ const upload = multer({ dest: uploadDirectory });
 
 scheduleOfSystemInterruptionRouter.post(
   "/upload-csv",
+  verifyToken,
   upload.single("file"),
   createSystemInterruptionFromCSV
 );

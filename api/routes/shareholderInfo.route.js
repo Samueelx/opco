@@ -28,6 +28,7 @@ const upload = multer({ dest: uploadDirectory });
 
 shareholderInfoRouter.post(
   "/upload-csv",
+  verifyToken,
   upload.single("file"),
   createShareholderInfoFromCSV
 );

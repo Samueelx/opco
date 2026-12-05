@@ -10,8 +10,8 @@ import {
 
 const bandCodesRouter = express.Router();
 
-bandCodesRouter.get("/", getBandCodes);
-bandCodesRouter.get("/:id", getBandCode);
+bandCodesRouter.get("/", verifyToken, getBandCodes);
+bandCodesRouter.get("/:id", verifyToken, getBandCode);
 bandCodesRouter.post("/", verifyToken, createBandCodesFromCSV);
 bandCodesRouter.delete('/:id', verifyToken, deleteTariff )
 

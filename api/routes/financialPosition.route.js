@@ -28,6 +28,7 @@ const upload = multer({ dest: uploadDirectory });
 
 financialPositionRouter.post(
   "/upload-csv",
+  verifyToken,
   upload.single("file"),
   createFinancialPositionFromCSV
 );

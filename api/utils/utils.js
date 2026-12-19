@@ -48,17 +48,17 @@ export function formatDateToIncidentDateFormat(reportingDate) {
 
 export function normalizeReportingDateISO(value) {
   if (!value) return "";
-  const trimmed = String(value).trim();
+  const trimmed = String(value).replace(/^\uFEFF/, "").trim();
 
-  // Already YYYY-MM-DD (or ISO timestamp starting with YYYY-MM-DD)
-  const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  // Already YYYY-MM-DD or YYYY/MM/DD (or ISO timestamp starting with YYYY-MM-DD)
+  const isoMatch = trimmed.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
   if (isoMatch) {
     const [, year, month, day] = isoMatch;
     return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
   }
 
-  // DD-Mon-YYYY or DD-Mon-YY (e.g. 30-Sep-2026)
-  const monMatch = trimmed.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{2,4})$/);
+  // DD-Mon-YYYY, DD/Mon/YYYY, DD Mon YYYY (or 2-digit year)
+  const monMatch = trimmed.match(/^(\d{1,2})[-\s/]([A-Za-z]{3})[-\s/](\d{2,4})$/);
   if (monMatch) {
     const [, day, mon, yr] = monMatch;
     const month = MONTH_INDEX[mon.toLowerCase()];
@@ -68,15 +68,31 @@ export function normalizeReportingDateISO(value) {
     }
   }
 
-  // DD/MM/YYYY or DD/MM/YY
-  const slashMatch = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
-  if (slashMatch) {
-    const [, day, month, yr] = slashMatch;
+  // DD/MM/YYYY, DD/MM/YY, DD-MM-YYYY, or DD-MM-YY
+  const dmyMatch = trimmed.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
+  if (dmyMatch) {
+    const [, day, month, yr] = dmyMatch;
     const year = yr.length === 2 ? `20${yr}` : yr;
     return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
   }
 
   return trimmed;
+}
+
+export function isValidISODate(iso) {
+  if (typeof iso !== "string") return false;
+  const match = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const d = new Date(Date.UTC(year, month - 1, day));
+  return (
+    d.getUTCFullYear() === year &&
+    d.getUTCMonth() === month - 1 &&
+    d.getUTCDate() === day
+  );
 }
 
 export function getReportingDateVariants(value) {

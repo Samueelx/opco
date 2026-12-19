@@ -1,6 +1,4 @@
-import fs from "fs";
 import path from "path";
-import csv from "csv-parser";
 
 import prisma from "../lib/prisma.js";
 import {
@@ -8,12 +6,167 @@ import {
   normalizeReportingDateISO,
   parseAmount,
 } from "../utils/utils.js";
+import {
+  findMissingHeaders,
+  getNormalizedField,
+  normalizeHeaderKey,
+  normalizePspId,
+  parseCsvFile,
+  parseFloatStrict,
+  parseIntStrict,
+  parseReportingDateStrict,
+  safeDeleteFile,
+} from "../utils/csvUpload.js";
 
+const TRANSACTION_FLAG_MAP = {
+  MLCFTFC01: "MLCFTFC01",
+  MLCFTFCO1: "MLCFTFC01",
+  SUSPICIOUS: "MLCFTFC01",
+  "SUSPICIOUS TRANSACTION": "MLCFTFC01",
+  "SUSPICIOUS TRANSACTIONS": "MLCFTFC01",
+  STR: "MLCFTFC01",
+  MLCFTFC02: "MLCFTFC02",
+  MLCFTFCO2: "MLCFTFC02",
+  CASH: "MLCFTFC02",
+  "CASH TRANSACTION": "MLCFTFC02",
+  "CASH TRANSACTIONS": "MLCFTFC02",
+  CTR: "MLCFTFC02",
+};
 
-const mapTransactionFlag = (flag) => {
-  if (flag === "Suspicious") return "MLCFTFC01";
-  if (flag === "Cash") return "MLCFTFC02";
-  return flag; // Return as-is if it's already a code
+export const mapTransactionFlag = (flag) => {
+  if (flag == null) return null;
+  const cleaned = String(flag).trim().toUpperCase().replace(/\s+/g, " ");
+  return TRANSACTION_FLAG_MAP[cleaned] || null;
+};
+
+const STR_COLUMN_SPECS = {
+  pspId: {
+    label: "PSP ID",
+    aliases: ["pspid"],
+  },
+  reportingDate: {
+    label: "Reporting date",
+    aliases: ["reportingdate"],
+  },
+  transactionFlag: {
+    label: "Transaction Flag",
+    aliases: ["transactionflag"],
+  },
+  mlStrs: {
+    label: "Number of ML-related STRs reported",
+    aliases: [
+      "numberofmlrelatedstrsreported",
+      "noofmlrelatedstrsreported",
+      "numberofmlrelatedstrs",
+      "mlrelatedstrs",
+    ],
+  },
+  tfStrs: {
+    label: "Number of TF-related STRs reported",
+    aliases: [
+      "numberoftfrelatedstrsreported",
+      "nooftfrelatedstrsreported",
+      "numberoftfrelatedstrs",
+      "tfrelatedstrs",
+    ],
+  },
+  pfStrs: {
+    label: "Number of PF-related STRs reported",
+    aliases: [
+      "numberofpfrelatedstrsreported",
+      "noofpfrelatedstrsreported",
+      "numberofpfrelatedstrs",
+      "pfrelatedstrs",
+    ],
+  },
+  txAbove15kCount: {
+    label: "No of transactions above USD 15,000",
+    aliases: [
+      "nooftransactionsaboveusd15000",
+      "numberoftransactionsaboveusd15000",
+      "numberoftransactionsabove15000",
+      "nooftransactionsabove15000",
+    ],
+  },
+  txAbove15kValue: {
+    label: "Total value of transactions above USD 15,000 in Ksh'000",
+    aliases: [
+      "totalvalueoftransactionsaboveusd15000inksh000",
+      "totalvalueoftransactionsaboveusd15000inkes000",
+      "totalvalueoftransactionsaboveusd15000",
+      "totalvalueoftransactionsabove15000",
+    ],
+  },
+};
+
+const REQUIRED_STR_COLUMNS = [
+  STR_COLUMN_SPECS.reportingDate,
+  STR_COLUMN_SPECS.transactionFlag,
+  STR_COLUMN_SPECS.mlStrs,
+  STR_COLUMN_SPECS.tfStrs,
+  STR_COLUMN_SPECS.pfStrs,
+  STR_COLUMN_SPECS.txAbove15kCount,
+  STR_COLUMN_SPECS.txAbove15kValue,
+];
+
+export const parseSuspiciousTransactionCsvRow = (normalizedRow) => {
+  const rawReportingDate = getNormalizedField(
+    normalizedRow,
+    STR_COLUMN_SPECS.reportingDate.aliases
+  );
+  const rawFlag = getNormalizedField(
+    normalizedRow,
+    STR_COLUMN_SPECS.transactionFlag.aliases
+  );
+
+  // Skip accidentally repeated header rows inside CSV body
+  if (
+    normalizeHeaderKey(rawReportingDate) === "reportingdate" ||
+    normalizeHeaderKey(rawFlag) === "transactionflag"
+  ) {
+    return null;
+  }
+
+  const pspId = normalizePspId(
+    getNormalizedField(normalizedRow, STR_COLUMN_SPECS.pspId.aliases)
+  );
+  const reportingDate = parseReportingDateStrict(
+    rawReportingDate,
+    "Reporting date"
+  );
+
+  const transactionFlag = mapTransactionFlag(rawFlag);
+  if (!transactionFlag) {
+    throw new Error(
+      `Invalid Transaction Flag "${rawFlag || ""}". Expected MLCFTFC01 (Suspicious) or MLCFTFC02 (Cash).`
+    );
+  }
+
+  return {
+    pspId,
+    reportingDate,
+    transactionFlag,
+    numberOfMLRelatedSTRsReported: parseIntStrict(
+      getNormalizedField(normalizedRow, STR_COLUMN_SPECS.mlStrs.aliases),
+      STR_COLUMN_SPECS.mlStrs.label
+    ),
+    numberOfTFRelatedSTRsReported: parseIntStrict(
+      getNormalizedField(normalizedRow, STR_COLUMN_SPECS.tfStrs.aliases),
+      STR_COLUMN_SPECS.tfStrs.label
+    ),
+    numberOfPFRelatedSTRsReported: parseIntStrict(
+      getNormalizedField(normalizedRow, STR_COLUMN_SPECS.pfStrs.aliases),
+      STR_COLUMN_SPECS.pfStrs.label
+    ),
+    numberOfTransactionsAbove15000: parseIntStrict(
+      getNormalizedField(normalizedRow, STR_COLUMN_SPECS.txAbove15kCount.aliases),
+      STR_COLUMN_SPECS.txAbove15kCount.label
+    ),
+    totalValueOfTransactionsAbove15000: parseFloatStrict(
+      getNormalizedField(normalizedRow, STR_COLUMN_SPECS.txAbove15kValue.aliases),
+      STR_COLUMN_SPECS.txAbove15kValue.label
+    ),
+  };
 };
 
 // Get all Suspicious Transactions (optionally filtered by ?reportingDate=YYYY-MM-DD)
@@ -34,9 +187,8 @@ export const getSuspiciousTransactions = async (req, res) => {
 
     res.status(200).json(suspiciousTransactions);
   } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Failed to fetch Suspicious Transactions!", error });
+    console.error("Failed to fetch Suspicious Transactions:", error);
+    res.status(500).json({ message: "Failed to fetch Suspicious Transactions!" });
   }
 };
 
@@ -58,9 +210,8 @@ export const getSuspiciousTransaction = async (req, res) => {
 
     res.status(200).json(suspiciousTransaction);
   } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Failed to fetch Suspicious Transaction!", error });
+    console.error("Failed to fetch Suspicious Transaction:", error);
+    res.status(500).json({ message: "Failed to fetch Suspicious Transaction!" });
   }
 };
 
@@ -83,25 +234,33 @@ export const createSuspiciousTransaction = async (req, res) => {
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
       return res.status(403).json({ message: "Not Authorized!" });
 
+    const mappedFlag = mapTransactionFlag(transactionFlag);
+    if (!mappedFlag) {
+      return res.status(400).json({
+        message:
+          "Invalid Transaction Flag. Expected MLCFTFC01 (Suspicious) or MLCFTFC02 (Cash).",
+      });
+    }
+
     const newSuspiciousTransaction = await prisma.suspiciousTransaction.create({
       data: {
-        pspId,
+        pspId: normalizePspId(pspId),
         reportingDate: normalizeReportingDateISO(reportingDate),
-        transactionFlag: mapTransactionFlag(transactionFlag),
-        numberOfMLRelatedSTRsReported: parseInt(numberOfMLRelatedSTRsReported),
-        numberOfTFRelatedSTRsReported: parseInt(numberOfTFRelatedSTRsReported),
-        numberOfPFRelatedSTRsReported: parseInt(numberOfPFRelatedSTRsReported),
-        numberOfTransactionsAbove15000: parseInt(numberOfTransactionsAbove15000),
+        transactionFlag: mappedFlag,
+        numberOfMLRelatedSTRsReported: parseInt(numberOfMLRelatedSTRsReported, 10) || 0,
+        numberOfTFRelatedSTRsReported: parseInt(numberOfTFRelatedSTRsReported, 10) || 0,
+        numberOfPFRelatedSTRsReported: parseInt(numberOfPFRelatedSTRsReported, 10) || 0,
+        numberOfTransactionsAbove15000: parseInt(numberOfTransactionsAbove15000, 10) || 0,
         totalValueOfTransactionsAbove15000: parseAmount(totalValueOfTransactionsAbove15000),
       },
     });
 
     res.status(201).json(newSuspiciousTransaction);
   } catch (error) {
-    console.log("ERROR:", error);
+    console.error("Failed to create a Suspicious Transaction:", error);
     res
       .status(500)
-      .json({ message: "Failed to create a Suspicious Transaction!", error });
+      .json({ message: "Failed to create a Suspicious Transaction!" });
   }
 };
 
@@ -125,25 +284,34 @@ export const updateSuspiciousTransaction = async (req, res) => {
     if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
       return res.status(403).json({ message: "Not Authorized!" });
 
+    const mappedFlag = mapTransactionFlag(transactionFlag);
+    if (!mappedFlag) {
+      return res.status(400).json({
+        message:
+          "Invalid Transaction Flag. Expected MLCFTFC01 (Suspicious) or MLCFTFC02 (Cash).",
+      });
+    }
+
     const updatedSuspiciousTransaction = await prisma.suspiciousTransaction.update({
       where: { rowId },
       data: {
-        pspId,
+        pspId: normalizePspId(pspId),
         reportingDate: normalizeReportingDateISO(reportingDate),
-        transactionFlag: mapTransactionFlag(transactionFlag),
-        numberOfMLRelatedSTRsReported: parseInt(numberOfMLRelatedSTRsReported),
-        numberOfTFRelatedSTRsReported: parseInt(numberOfTFRelatedSTRsReported),
-        numberOfPFRelatedSTRsReported: parseInt(numberOfPFRelatedSTRsReported),
-        numberOfTransactionsAbove15000: parseInt(numberOfTransactionsAbove15000),
+        transactionFlag: mappedFlag,
+        numberOfMLRelatedSTRsReported: parseInt(numberOfMLRelatedSTRsReported, 10) || 0,
+        numberOfTFRelatedSTRsReported: parseInt(numberOfTFRelatedSTRsReported, 10) || 0,
+        numberOfPFRelatedSTRsReported: parseInt(numberOfPFRelatedSTRsReported, 10) || 0,
+        numberOfTransactionsAbove15000: parseInt(numberOfTransactionsAbove15000, 10) || 0,
         totalValueOfTransactionsAbove15000: parseAmount(totalValueOfTransactionsAbove15000),
       },
     });
 
     res.status(202).json(updatedSuspiciousTransaction);
   } catch (error) {
+    console.error("Failed to update a Suspicious Transaction:", error);
     res
       .status(500)
-      .json({ message: "Failed to update a Suspicious Transaction!", error });
+      .json({ message: "Failed to update a Suspicious Transaction!" });
   }
 };
 
@@ -165,84 +333,119 @@ export const deleteSuspiciousTransaction = async (req, res) => {
       .status(204)
       .json({ message: "Suspicious Transaction deleted successfully!" });
   } catch (error) {
+    console.error("Failed to delete Suspicious Transaction:", error);
     res
       .status(500)
-      .json({ message: "Failed to delete Suspicious Transaction!", error });
+      .json({ message: "Failed to delete Suspicious Transaction!" });
   }
-};
-
-const deleteFile = (filePath) => {
-  fs.unlink(filePath, (err) => {
-    if (err) {
-      console.error("Failed to delete the file:", err);
-    }
-  });
 };
 
 // Create Suspicious Transactions from CSV
 export const createSuspiciousTransactionFromCSV = async (req, res) => {
-  const filePath = path.resolve(req.file.path);
-
-  console.log(`File path: ${filePath}`); // Debugging line to log file path
+  const filePath = req.file?.path ? path.resolve(req.file.path) : null;
 
   try {
-    if (!fs.existsSync(filePath)) {
-      console.error(`File not found: ${filePath}`);
-      return res.status(400).json({ message: "File not found!" });
-    }
-
     const userTokenUserType = req.userType;
 
-    if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin")
+    if (userTokenUserType !== "compliance" && userTokenUserType !== "superAdmin") {
       return res.status(403).json({ message: "Not Authorized!" });
+    }
 
-    const rows = [];
-    fs.createReadStream(filePath)
-      .pipe(csv({ separator: "\n" }))
-      .on("data", (row) => {
-        rows.push(row);
-      })
-      .on("end", async () => {
-        for (const row of rows) {
-          const newSplit = Object.values(row)[0].split(",");
+    if (!filePath) {
+      return res.status(400).json({ message: "Please attach a CSV file to upload." });
+    }
 
-          try {
-            await prisma.suspiciousTransaction.create({
-              data: {
-                pspId: newSplit[0]?.trim(),
-                reportingDate: normalizeReportingDateISO(newSplit[1]),
-                transactionFlag: mapTransactionFlag(newSplit[2]),
-                numberOfMLRelatedSTRsReported: parseInt(newSplit[3]),
-                numberOfTFRelatedSTRsReported: parseInt(newSplit[4]),
-                numberOfPFRelatedSTRsReported: parseInt(newSplit[5]),
-                numberOfTransactionsAbove15000: parseInt(newSplit[6]),
-                totalValueOfTransactionsAbove15000: parseAmount(newSplit[7]),
-              },
-            });
-          } catch (error) {
-            console.error(
-              `Failed to create a Suspicious Transaction entry for row: ${JSON.stringify(
-                row
-              )}`,
-              error
-            );
-          }
-        }
+    const { normalizedHeaders, rows } = await parseCsvFile(filePath);
 
-        res.status(201).json({ message: "CSV file processed successfully" });
-      })
-      .on("error", (error) => {
-        console.error("Error reading CSV file:", error);
-        res.status(500).json({ message: "Error reading CSV file", error });
+    const missingHeaders = findMissingHeaders(
+      normalizedHeaders,
+      REQUIRED_STR_COLUMNS
+    );
+    if (missingHeaders.length > 0) {
+      return res.status(400).json({
+        message: `CSV is missing required column(s): ${missingHeaders.join(", ")}.`,
       });
-  } catch (error) {
-    console.error("Failed to process the CSV file:", error);
-    res.status(500).json({
-      message: "Failed to process the CSV file!",
-      error,
+    }
+
+    if (rows.length === 0) {
+      return res.status(400).json({
+        message: "The uploaded CSV file contains no data rows.",
+      });
+    }
+
+    const createdRecords = [];
+    const errors = [];
+    let processedRows = 0;
+
+    for (const { rowNumber, normalized } of rows) {
+      let recordData;
+      try {
+        recordData = parseSuspiciousTransactionCsvRow(normalized);
+        if (!recordData) continue; // skipped repeated header row
+      } catch (validationErr) {
+        processedRows += 1;
+        errors.push({ rowNumber, reason: validationErr.message });
+        continue;
+      }
+
+      processedRows += 1;
+      try {
+        const created = await prisma.suspiciousTransaction.create({
+          data: recordData,
+        });
+        createdRecords.push(created);
+      } catch (dbError) {
+        console.error(
+          `Failed to insert Suspicious Transaction on CSV row ${rowNumber}:`,
+          dbError
+        );
+        errors.push({
+          rowNumber,
+          reason: "Database rejected this row. Please verify field values.",
+        });
+      }
+    }
+
+    if (processedRows === 0) {
+      return res.status(400).json({
+        message: "The uploaded CSV file contains no valid data rows.",
+      });
+    }
+
+    if (createdRecords.length === 0 && errors.length > 0) {
+      return res.status(400).json({
+        message: `Import failed: 0 of ${processedRows} row(s) imported. ${errors.length} row(s) had errors.`,
+        importedCount: 0,
+        failedCount: errors.length,
+        totalRows: processedRows,
+        errors,
+      });
+    }
+
+    if (errors.length > 0) {
+      return res.status(207).json({
+        message: `Partially imported: ${createdRecords.length} of ${processedRows} row(s) imported, ${errors.length} row(s) failed.`,
+        importedCount: createdRecords.length,
+        failedCount: errors.length,
+        totalRows: processedRows,
+        records: createdRecords,
+        errors,
+      });
+    }
+
+    return res.status(201).json({
+      message: `CSV uploaded successfully. ${createdRecords.length} record(s) imported.`,
+      importedCount: createdRecords.length,
+      failedCount: 0,
+      totalRows: processedRows,
+      records: createdRecords,
     });
+  } catch (error) {
+    console.error("Failed to process Suspicious Transactions CSV file:", error);
+    return res.status(500).json({
+      message: "Failed to process the CSV file!",
+    });
+  } finally {
+    safeDeleteFile(filePath);
   }
-  // finally {
-  //   deleteFile(filePath); // Remove the file after processing
-  // }
 };
